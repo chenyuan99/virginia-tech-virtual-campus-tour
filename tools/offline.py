@@ -1,0 +1,54 @@
+from pathlib import Path
+import base64, json
+
+d = Path(__file__).resolve().parent.parent / "web"
+
+
+def url(f, kind):
+    return "data:" + kind + ";base64," + base64.b64encode((d / f).read_bytes()).decode()
+
+
+html = (d / "index.html").read_text()
+css = (d / "style.css").read_text()
+for font in d.glob("*.woff2"):
+    css = css.replace(font.name, url(font.name, "font/woff2"))
+hero = url("hero.webp", "image/webp")
+html = html.replace('<link rel="preload" as="image" href="hero.webp">', "")
+css = css.replace("hero.webp", hero)
+html = html.replace(
+    '<link rel="stylesheet" href="style.css">', "<style>" + css + "</style>"
+).replace("map.webp", url("map.webp", "image/webp"))
+js = (d / "game.js").read_text()
+obj = {
+    k: url(k, m)
+    for k, m in [
+        ("campus.bin", "application/octet-stream"),
+        ("lights.bin", "application/octet-stream"),
+        ("shade.png", "image/png"),
+        ("south.png", "image/png"),
+        ("walls.json", "application/json"),
+        ("raster.wasm", "application/wasm"),
+    ]
+}
+html = html.replace(
+    '<script src="sky.js"></script>',
+    "<script>" + (d / "sky.js").read_text() + "</script>",
+)
+html = html.replace(
+    '<script src="world.js"></script>',
+    "<script>window.files="
+    + json.dumps(obj)
+    + "</script><script>"
+    + (d / "world.js").read_text()
+    + "</script>",
+)
+html = html.replace(
+    '<script src="game.js"></script>', "<script>" + js + "</script>"
+).replace("leaf.svg", url("leaf.svg", "image/svg+xml"))
+html = html.replace(
+    "</html>",
+    "<!--\n"
+    + "\n".join(p.read_text() for p in d.glob("*-license.txt"))
+    + "\n-->\n</html>",
+)
+(d.parent / "Virtual Campus Tour.html").write_text(html)

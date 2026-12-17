@@ -1,0 +1,69 @@
+# Virginia Tech Virtual Campus Tour
+
+[**Start walking →**](https://virginia-tech-virtual-campus-tour.vercel.app/)
+
+Cross the Drillfield on an autumn afternoon, climb the steps to D2, or take a night walk to Lane Stadium. A full day passes in four minutes. Tap the clock to hold the light at your favorite time.
+
+![Autumn trees framing Burruss Hall across the Drillfield](web/hero.webp)
+
+This is an independent, stylized model of Virginia Tech in Blacksburg, Virginia. It is unaffiliated with the university. Buildings, paths and distances are approximate.
+
+## Explore
+
+Open the campus map, pick a stop and choose **Guide me** for directions or **Go nearby** to jump close to the landmark.
+
+| Action | Keyboard and mouse |
+| --- | --- |
+| Walk | W A S D or ↑ ↓ |
+| Look around | Drag, Q E or ← → |
+| Run | Hold Shift |
+| Map · Clock · Frame rate | M · T · F |
+| Pause | Esc or P |
+
+On a phone, use the left joystick to walk, swipe to look around and tap the walking figure to run.
+
+The ten stops are the April 16 Memorial, Burruss Hall, War Memorial Pylons, Newman Library, War Memorial Hall, Williams Hall, D2 at Dietrick Hall, Cassell Coliseum, Lane Stadium and English Field.
+
+## Run locally
+
+The `web/` folder is ready to serve. You only need Python 3 and a modern browser.
+
+```sh
+git clone https://github.com/chenyuan99/virginia-tech-virtual-campus-tour.git
+cd virginia-tech-virtual-campus-tour
+python3 -m http.server 4397 --bind 127.0.0.1 --directory web
+```
+
+Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `python3 tools/offline.py` and open the resulting `Virtual Campus Tour.html` directly. To host your own copy, serve `web/` as a static site. Keep the two `.bin` files intact because the client unpacks them.
+
+## Change the tour
+
+- [game.js](web/game.js) defines stops, arrival distances, movement, touch controls and the map. [sky.js](web/sky.js) handles the sky and time of day.
+- [world.js](web/world.js) loads geometry, draws the scene with WebGL and handles collisions. [raster.ts](tools/raster.ts) compiles to WebAssembly for mesh decoding and software rendering.
+- [scene.py](tools/scene.py) and [shapes.py](tools/shapes.py) build the Drillfield in Blender. [south.py](tools/south.py) adds South Campus and the athletics district to the exported geometry.
+
+Run `npm test` with Node.js 22 or newer to compare mesh decoding, exercise the software renderer and check that all ten stops are reachable. If you change the AssemblyScript renderer, run `npm ci --ignore-scripts`, then `npm run build` and `npm test`. The compiled module belongs in `web/raster.wasm`.
+
+### Rebuild the campus
+
+The scene generator includes its map inputs and runs offline once dependencies are installed. Tested on Linux with Blender 5.3 on the command line and Python 3.13. Install Liberation Serif Bold and Noto Sans Black. If your font files live elsewhere, set `SERIF_FONT` and `NOTO_FONT` to their absolute paths.
+
+```sh
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r tools/requirements.txt
+python tools/rebuild.py
+```
+
+Open `generated/Drillfield.blend` to edit the scene or `generated/campus-web.blend` to inspect the export model. Save manual edits outside `generated/` because the next run replaces these files. South Campus is added after the Blender export.
+
+- `python tools/rebuild.py --publish` rebuilds and copies geometry, maps, lighting and collision data into your local `web/` folder. Run `npm test` afterwards.
+- `python tools/rebuild.py --render-cover` also renders `generated/hero.png` with Cycles. Convert it to WebP to replace `web/hero.webp` if desired. The northern map artwork is supplied in `tools/data/north.webp`.
+
+## Contributing
+
+Issues and pull requests are welcome. For visual changes, include the nearest landmark, time of day and a screenshot. For route changes, check the walk from the Drillfield as well as the map shortcut.
+
+## License and credits
+
+Original code and artwork are available under the [MIT License](LICENSE). Campus layout © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). See [third-party notices](NOTICE.md) for the map data, font licenses and redistribution details.

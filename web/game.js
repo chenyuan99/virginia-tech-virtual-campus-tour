@@ -1,0 +1,655 @@
+"use strict";
+const $ = (s) => document.getElementById(s),
+  canvas = $("scene"),
+  panel = $("panel");
+const places = [
+  ["April 16 Memorial", -2, 94, 10, -2, 75, 0],
+  ["Burruss Hall", -2, 133, 13, -2, 115, 0],
+  ["War Memorial Pylons", 181, -1, 15, 156, -1, 1.571],
+  ["Newman Library", 241, -80, 18, 223, -80, 1.57],
+  ["War Memorial Hall", 1, -129, 16, 0, -103, 3.142],
+  ["Williams Hall", -128, 132, 18, -126, 104, 0],
+  ["D2 · Dietrick Hall", -166, -293, 10, -166, -256, Math.PI, 0.108],
+  ["Cassell Coliseum", -172, -548, 14, -172, -503, Math.PI, 0.185],
+  ["Lane Stadium", -299, -873, 23, -323.43, -902.1, 0.698, 0.099],
+  ["English Field", -814, -669, 13, -814, -697, 0, 0.08],
+];
+const notes = [
+  "Remembrance on the Drillfield",
+  "The bell tower and front steps",
+  "The overlook above the field",
+  "Campus library",
+  "The southern edge of the Drillfield",
+  "West of Burruss Hall",
+  "Climb the steps to the dining room",
+  "Basketball arena and entrance plaza",
+  "Walk across Worsham Field",
+  "Baseball diamond and grandstand",
+];
+const home = () => ({ x: -2, y: 10, z: 2.04, yaw: 0, pitch: 0.132 });
+let view = home(),
+  world,
+  playing = false,
+  current = 0,
+  target = 0,
+  dirty = true,
+  last = 0,
+  step = 0,
+  prev = 0,
+  tick = 0,
+  scale = 1;
+const visited = new Set(),
+  keys = new Set(),
+  cl = (n, l, h) => Math.max(l, Math.min(h, n));
+const softMotion = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const mobile = matchMedia("(pointer:coarse),(max-width:700px)");
+for (let i = 0; i < 19; i++) {
+  const el = document.createElement("img");
+  el.src = "leaf.svg";
+  el.style.cssText =
+    "left:" +
+    ((i * 71 + 6) % 98) +
+    "%;width:" +
+    (12 + ((i * 7) % 24)) +
+    "px;animation-duration:" +
+    (11 + (i % 9)) +
+    "s;animation-delay:-" +
+    ((i * 7.379) % 18) +
+    "s;filter:hue-rotate(" +
+    ((i % 3) * 16 - 24) +
+    "deg) saturate(1.3);opacity:" +
+    (i % 2 ? 0.78 : 0.95);
+  $("leaves").appendChild(el);
+}
+let audio,
+  muted = true,
+  volume,
+  noise;
+function tone(f, len = 0.34, loud = 0.07, delay = 0) {
+  if (muted) return;
+  const o = audio.createOscillator(),
+    g = audio.createGain(),
+    t = audio.currentTime + delay;
+  o.frequency.value = f;
+  o.connect(g).connect(volume);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(loud, t + 0.022);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.start(t);
+  o.stop(t + len + 0.02);
+}
+function foot() {
+  if (muted) return;
+  const s = audio.createBufferSource(),
+    f = audio.createBiquadFilter(),
+    g = audio.createGain(),
+    t = audio.currentTime;
+  s.buffer = noise;
+  f.frequency.value = 400 + Math.random() * 170;
+  g.gain.setValueAtTime(0.28, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  s.connect(f).connect(g).connect(volume);
+  s.start(t, Math.random());
+  s.stop(t + 0.18);
+}
+$("sound").onclick = () => {
+  if (!audio) {
+    audio = new AudioContext();
+    volume = audio.createGain();
+    volume.connect(audio.destination);
+    noise = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate);
+    const a = noise.getChannelData(0);
+    for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    const wind = audio.createBufferSource(),
+      f = audio.createBiquadFilter(),
+      g = audio.createGain();
+    wind.buffer = noise;
+    wind.loop = true;
+    f.frequency.value = 480;
+    g.gain.value = 0.07;
+    wind.connect(f).connect(g).connect(volume);
+    wind.start();
+    setInterval(() => {
+      if (!document.hidden && !muted && Math.random() < 0.55) {
+        const n = 1650 + Math.random() * 700;
+        tone(n, 0.14, 0.009);
+        tone(n * 1.17, 0.15, 0.01, 0.13);
+      }
+    }, 3600);
+  }
+  muted = !muted;
+  audio.resume();
+  volume.gain.setTargetAtTime(muted ? 0 : 0.63, audio.currentTime, 0.03);
+  $("sound")
+    .querySelector("use")
+    .setAttribute("href", muted ? "#mute" : "#audio");
+  $("sound").setAttribute("aria-label", muted ? "Turn on sound" : "Mute sound");
+  tone(494);
+  tone(660, 0.36, 0.06, 0.11);
+};
+if (!document.fullscreenEnabled) $("screen").hidden = true;
+$("screen").onclick = () =>
+  document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen();
+let ready,
+  loading = false,
+  noticeTimer,
+  tipTimer,
+  run = false,
+  drag = null,
+  stick = null,
+  dx = 0,
+  dy = 0;
+function clearInput() {
+  keys.clear();
+  dx = dy = 0;
+  drag = stick = null;
+  $("pad").firstElementChild.style.transform = "";
+}
+function show(name) {
+  toggleTime(false);
+  clearInput();
+  if (name === "map") {
+    current = target >= 0 ? target : 0;
+    updateMap();
+  }
+  for (const el of panel.querySelectorAll("article"))
+    el.hidden = el.id !== name;
+  if (!panel.open) panel.showModal();
+  panel.scrollTop = 0;
+}
+document
+  .querySelectorAll("[data-show]")
+  .forEach((b) => (b.onclick = () => show(b.dataset.show)));
+$("close").onclick = $("resume").onclick = () => panel.close();
+panel.onclick = (e) => {
+  if (e.target === panel) {
+    const r = panel.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      panel.close();
+  }
+};
+panel.onclose = () => {
+  prev = 0;
+  clockTick = 0;
+  dirty = true;
+};
+function position(el, x, y) {
+  el.style.left = (990 + x) / 13.5 + "%";
+  el.style.top = (231 - y) / 13.5 + "%";
+}
+places.forEach(([name, x, y], i) => {
+  const dot = document.createElement("button"),
+    label = document.createElement("button");
+  dot.className = "dot";
+  dot.title = name;
+  dot.setAttribute("aria-label", name);
+  position(dot, x, i === 1 ? 173 : i === 0 ? 69 : y);
+  label.innerHTML = "<b></b><span>" + name + "</span>";
+  label.onclick = dot.onclick = () => {
+    current = i;
+    updateMap();
+  };
+  $("places").append(label);
+  $("paper").append(dot);
+});
+let zoomed = false;
+$("zoomMap").onclick = () => {
+  zoomed = !zoomed;
+  updateMap();
+};
+function updateMap() {
+  const [, x, y] = places[current];
+  const left = cl((990 + x) / 13.5, 25, 75),
+    top = cl((231 - y) / 13.5, 25, 75);
+  $("paper").style.transform = zoomed
+    ? "translate(" + (50 - 2 * left) + "%," + (50 - 2 * top) + "%) scale(2)"
+    : "";
+  $("counter").textContent =
+    visited.size + " of " + places.length + " discovered";
+  $("placeName").textContent = places[current][0];
+  $("description").textContent = notes[current];
+  $("mapView").classList.toggle("closeup", zoomed);
+  $("zoomMap").textContent = zoomed ? "Full campus" : "Zoom in";
+  $("zoomMap").setAttribute("aria-pressed", zoomed);
+  position($("you"), view.x, view.y);
+  $("you").style.rotate = view.yaw + "rad";
+  places.forEach((pl, i) => {
+    let sym = visited.has(i) ? "✓" : String(i + 1),
+      dot = document.querySelectorAll(".dot")[i],
+      label = $("places").children[i];
+    dot.textContent = sym;
+    label.firstChild.textContent = sym;
+    position(dot, pl[1], zoomed ? pl[2] : i === 1 ? 173 : i === 0 ? 69 : pl[2]);
+    for (const el of [dot, label]) {
+      el.classList.toggle("selected", current === i);
+      el.setAttribute("aria-pressed", current === i);
+    }
+  });
+  $("track").textContent =
+    playing && current === target ? "Stop guidance" : "Guide me";
+}
+$("track").onclick = () => {
+  target = playing && current === target ? -1 : current;
+  panel.close();
+  start();
+};
+$("visit").onclick = () => {
+  const [, x, y, r, a, b, yaw, pitch = 0.14] = places[current];
+  view = { x: a, y: b, z: 2.04, yaw, pitch };
+  target = current;
+  panel.close();
+  start();
+};
+// The cycle advances only during active gameplay. Presets hold until resumed.
+let minutes = 990,
+  cycling = true,
+  clockTick = 0,
+  skyTick = 0;
+function refreshTime() {
+  const m = Math.floor(minutes),
+    h = Math.floor(m / 60);
+  const text =
+    (h % 12 || 12) +
+    ":" +
+    String(m % 60).padStart(2, "0") +
+    (h >= 12 ? " PM" : " AM");
+  const icon =
+    m < 330 || m >= 1150 ? "moon" : m < 425 || m >= 1020 ? "dusk" : "sun";
+  $("clock")
+    .querySelector("use")
+    .setAttribute("href", "#" + icon);
+  $("clock").querySelector("span").textContent = text;
+  $("clock").setAttribute("aria-label", "Time of day, " + text);
+  $("timeRange").value = m;
+  $("timeRange").setAttribute("aria-valuetext", text);
+  $("cycle")
+    .querySelector("use")
+    .setAttribute("href", cycling ? "#pause" : "#play");
+  $("cycle").querySelector("span").textContent = cycling
+    ? "Pause cycle"
+    : "Resume cycle";
+  for (const b of $("times").children)
+    b.setAttribute("aria-pressed", !cycling && m === +b.dataset.minute);
+}
+function toggleTime(open) {
+  $("timePanel").hidden = !open;
+  $("clock").setAttribute("aria-expanded", String(open));
+  if (open) {
+    clearInput();
+    refreshTime();
+  }
+}
+function setTime(m, automatic) {
+  minutes = m;
+  cycling = automatic;
+  refreshTime();
+  dirty = true;
+}
+$("clock").onclick = () => toggleTime($("timePanel").hidden);
+$("cycle").onclick = () => setTime(minutes, !cycling);
+$("timeRange").oninput = (e) => setTime(+e.target.value, false);
+for (const b of $("times").children)
+  b.onclick = () => setTime(+b.dataset.minute, false);
+$("nightStart").onclick = () => {
+  setTime(1320, true);
+  start();
+};
+document.addEventListener("pointerdown", (e) => {
+  if (!$("timePanel").hidden && !e.target.closest("#timePanel,#clock"))
+    toggleTime(false);
+});
+
+function reset() {
+  visited.clear();
+  view = home();
+  target = 0;
+  run = false;
+  $("run").classList.remove("on");
+  $("toast").textContent = "";
+  dirty = true;
+  clearInput();
+  step = 0;
+  tick = 0;
+}
+$("reset").onclick = () => {
+  reset();
+  panel.close();
+  status();
+};
+$("exit").onclick = () => {
+  playing = false;
+  panel.close();
+  reset();
+  setTime(990, true);
+  $("clock").hidden = true;
+  $("welcome").hidden = false;
+  document.body.classList.add("home");
+  $("hud").hidden = $("pauseButton").hidden = true;
+};
+function load() {
+  return (ready ??= World.load(canvas)
+    .then((w) => (world = w))
+    .catch((err) => {
+      console.error(err);
+      ready = null;
+      return null;
+    }));
+}
+async function start() {
+  if (loading) return;
+  loading = true;
+  $("start").lastElementChild.textContent = "Loading campus…";
+  const w = await load();
+  loading = false;
+  if (!w) {
+    $("start").lastElementChild.textContent = "Retry loading";
+    return;
+  }
+  $("start").lastElementChild.textContent = "Start walking";
+  $("welcome").hidden = true;
+  document.body.classList.remove("home");
+  $("hud").hidden = $("pauseButton").hidden = false;
+  if (!playing) {
+    playing = true;
+    clockTick = 0;
+    skyTick = 0;
+    $("clock").hidden = false;
+    refreshTime();
+    scale = w.gl ? 1 : 0.72;
+    resize();
+    tone(392);
+    tone(523, 0.6, 0.08, 0.16);
+    $("tip").textContent = mobile.matches
+      ? "Left stick to walk · Swipe to look"
+      : "WASD to walk · Drag to look · M for map";
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => ($("tip").textContent = ""), 5800);
+  }
+  dirty = true;
+  prev = 0;
+  status();
+}
+$("start").onclick = start;
+function status() {
+  let near = 1e3,
+    loc =
+      view.y < -502
+        ? "Athletics district"
+        : view.y < -210
+          ? "South Campus"
+          : "The Drillfield";
+  if (Math.abs(view.x + 166) < 12 && view.y < -293 && view.y > -320)
+    loc = "D2 · Dietrick Hall";
+  if (Math.hypot(view.x + 299, view.y + 873) < 76) loc = "Lane Stadium";
+  if (Math.hypot(view.x + 814, view.y + 710) < 71) loc = "English Field";
+  for (const [i, [name, x, y, r]] of places.entries()) {
+    let dist = Math.hypot(x - view.x, y - view.y);
+    if (dist < near && dist < 1.8 * r) {
+      loc = name;
+      near = dist;
+    }
+    if (dist < r && !visited.has(i)) {
+      visited.add(i);
+      $("tip").textContent = "";
+      $("toast").textContent =
+        visited.size === places.length
+          ? "All " + places.length + " landmarks discovered!"
+          : name + " discovered";
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => ($("toast").textContent = ""), 3400);
+      tone(523);
+      tone(659, 0.38, 0.07, 0.105);
+      tone(784, 0.6, 0.09, 0.22);
+    }
+  }
+  if (target >= 0 && visited.has(target)) {
+    const [, x, y, r] = places[target];
+    if (Math.hypot(view.x - x, view.y - y) < r) {
+      let next = -1;
+      for (let offset = 1; offset < places.length; offset++) {
+        const id = (target + offset) % places.length;
+        if (!visited.has(id)) {
+          next = id;
+          break;
+        }
+      }
+      target = next;
+    }
+  }
+  $("where").textContent = loc;
+  $("found").textContent = visited.size + " / " + places.length + " discovered";
+  $("guide").hidden = target < 0;
+  if (target >= 0) {
+    const [name, x, y] = places[target],
+      a = Math.atan2(x - view.x, y - view.y) - view.yaw;
+    $("needle").style.transform = "rotate(" + a + "rad)";
+    $("destination").textContent =
+      name + " · " + Math.round(Math.hypot(x - view.x, y - view.y)) + " m";
+  }
+}
+function resize() {
+  if (!world) return;
+  const dpr =
+    Math.min(
+      devicePixelRatio || 1,
+      1.65,
+      Math.sqrt((world.gl ? 2150000 : 880000) / (innerWidth * innerHeight)),
+    ) * scale;
+  canvas.width = Math.ceil(innerWidth * dpr);
+  canvas.height = Math.ceil(innerHeight * dpr);
+  dirty = true;
+}
+window.addEventListener("resize", resize);
+window.addEventListener("blur", clearInput);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    prev = clockTick = 0;
+    clearInput();
+    audio?.suspend();
+  } else if (!muted) audio?.resume();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (playing && !panel.open && e.code === "KeyT") {
+    toggleTime($("timePanel").hidden);
+    return;
+  }
+  if (!$("timePanel").hidden) {
+    if (e.code === "Escape") {
+      toggleTime(false);
+      $("clock").focus();
+      return;
+    }
+    if (e.target === $("timeRange") && e.code.startsWith("Arrow")) return;
+    if (["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE"].includes(e.code))
+      toggleTime(false);
+  }
+  if (e.code === "KeyM") {
+    panel.open && !$("map").hidden ? panel.close() : show("map");
+    return;
+  }
+  if (panel.open) {
+    if (e.code === "KeyP") panel.close();
+    return;
+  }
+  if (!playing) {
+    if (e.code === "Enter" && document.activeElement === document.body) start();
+    return;
+  }
+  if (e.code === "Escape" || e.code === "KeyP") {
+    e.preventDefault();
+    show("pausePanel");
+    return;
+  }
+  if (e.code.startsWith("Arrow")) e.preventDefault();
+  keys.add(e.code);
+});
+window.addEventListener("keyup", (e) => keys.delete(e.code));
+canvas.onpointerdown = (e) => {
+  if (!playing || drag) return;
+  canvas.setPointerCapture(e.pointerId);
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+};
+canvas.onpointermove = (e) => {
+  if (drag?.id !== e.pointerId) return;
+  view.yaw -= ((e.clientX - drag.x) * 3.35) / innerWidth;
+  view.pitch = cl(
+    view.pitch + ((e.clientY - drag.y) * 2.27) / innerHeight,
+    -1.27,
+    1.25,
+  );
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  dirty = true;
+};
+canvas.onlostpointercapture = () => (drag = null);
+$("pad").onpointerdown = (e) => {
+  stick = e.pointerId;
+  $("pad").setPointerCapture(stick);
+  joystick(e);
+};
+function joystick(e) {
+  if (e.pointerId !== stick) return;
+  let b = $("pad").getBoundingClientRect(),
+    x = e.clientX - b.left - b.width / 2,
+    y = e.clientY - b.top - b.height / 2,
+    f = Math.max(32, Math.hypot(x, y));
+  dx = x / f;
+  dy = -y / f;
+  $("pad").firstElementChild.style.transform =
+    "translate(" + dx * 32 + "px," + -dy * 32 + "px)";
+}
+$("pad").onpointermove = joystick;
+$("pad").onlostpointercapture = () => {
+  stick = null;
+  dx = dy = 0;
+  $("pad").firstElementChild.style.transform = "";
+};
+$("run").onclick = () => {
+  run = !run;
+  $("run").classList.toggle("on", run);
+};
+const k = (a) => +keys.has(a);
+let slow = 0,
+  fast = 0,
+  frames = 0,
+  sampleMs = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (!playing || panel.open || document.hidden) return;
+  if (cycling && clockTick) {
+    const before = Math.floor(minutes);
+    minutes = (minutes + Math.min(1000, t - clockTick) * 0.006) % 1440;
+    if (Math.floor(minutes) !== before) refreshTime();
+    const twilight = Math.abs(minutes / 60 - 12);
+    if (t - skyTick > (twilight > 4.5 && twilight < 7.6 ? 125 : 410))
+      dirty = true;
+  }
+  clockTick = t;
+  const delta = prev ? t - prev : 16;
+  prev = t;
+  const dt = Math.min(0.085, delta * 0.001);
+  const fw = k("KeyW") + k("ArrowUp") - k("KeyS") - k("ArrowDown") + dy;
+  const side = k("KeyD") - k("KeyA") + dx,
+    turn = k("KeyE") - k("KeyQ") + k("ArrowRight") - k("ArrowLeft");
+  if (turn) {
+    view.yaw += turn * 1.98 * dt;
+    dirty = true;
+  }
+  if (fw || side) {
+    const speed = run || k("ShiftLeft") || k("ShiftRight") ? 12 : 5.75;
+    const d = (dt * speed) / Math.max(1, Math.hypot(fw, side)),
+      s = Math.sin(view.yaw),
+      c = Math.cos(view.yaw);
+    const a = (c * side + s * fw) * d,
+      b = (c * fw - s * side) * d,
+      num = Math.ceil(Math.hypot(a, b) / 0.19) || 1;
+    const x = view.x,
+      y = view.y;
+    for (let i = 0; i < num; i++) {
+      if (world.can(view.x + a / num, view.y, world.floor(view.x, view.y)))
+        view.x += a / num;
+      if (world.can(view.x, view.y + b / num, world.floor(view.x, view.y)))
+        view.y += b / num;
+    }
+    step += Math.hypot(x - view.x, y - view.y);
+    if (step - tick > 2.1) {
+      foot();
+      tick = step;
+    }
+    dirty = true;
+  }
+  const height =
+    world.floor(view.x, view.y) +
+    1.87 +
+    (softMotion ? 0 : 0.042 * Math.sin(step * 3));
+  if (Math.abs(view.z - height) > 0.002) {
+    view.z += (height - view.z) * Math.min(1, dt * 16);
+    dirty = true;
+  }
+  if (dirty) {
+    if (delta > 33) {
+      slow++;
+      fast = 0;
+    } else if (delta < 20) {
+      fast++;
+      slow = Math.max(0, slow - 1);
+    }
+    if (world.gl && slow > 7 && scale > 0.55) {
+      scale = Math.max(0.54, scale * 0.82);
+      resize();
+      slow = 0;
+    }
+    if (world.gl && fast > 140 && scale < 1) {
+      scale = Math.min(1, scale + 0.08);
+      resize();
+      fast = 0;
+    }
+    if (t - last > 75 || (!fw && !side && !turn)) {
+      status();
+      last = t;
+    }
+    const light = Sky.light(minutes / 60);
+    world.draw(view, light);
+    Sky.draw(view, light, canvas.width, canvas.height);
+    skyTick = t;
+    if (delta < 150) {
+      frames++;
+      sampleMs += delta;
+    }
+    if (sampleMs > 500 || !$("stats").textContent) {
+      $("stats").textContent =
+        (world.gl ? "WebGL + WASM" : "WASM") +
+        " · " +
+        Math.round((1000 * frames) / Math.max(sampleMs, 1)) +
+        " fps · " +
+        canvas.width +
+        " × " +
+        canvas.height;
+      frames = sampleMs = 0;
+    }
+    dirty = false;
+  }
+}
+requestAnimationFrame(frame);
+window.addEventListener("load", load);
+window.addEventListener("keydown", (e) => {
+  if (
+    e.code === "KeyF" &&
+    playing &&
+    !panel.open &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.repeat
+  ) {
+    const el = $("stats");
+    el.hidden = !el.hidden;
+  }
+});
