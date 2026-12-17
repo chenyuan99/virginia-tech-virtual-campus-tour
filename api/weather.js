@@ -1,17 +1,17 @@
 // Fixed station and endpoints. No player location or client-supplied URL is used.
 const station = "KBCB";
 const sources = [
-  "https://aviationweather.gov/api/data/metar?ids=KBCB&format=json",
-  "https://api.weather.gov/stations/KBCB/observations/latest",
+  "https://aviationweather.gov/api/data/metar?ids=KBCB&format=json&hours=72",
+  "https://api.weather.gov/stations/KBCB/observations?limit=220",
 ];
 
 function observation(data) {
-  const metar = Array.isArray(data) ? data[0] : null;
+  const metar = data?.icaoId ? data : null;
   const nws = data?.properties;
   if ((metar?.icaoId ?? nws?.stationId) !== station) return null;
   const at = metar ? metar.obsTime * 1000 : Date.parse(nws.timestamp);
   const age = Date.now() - at;
-  if (!Number.isFinite(age) || age < -300000 || age > 90 * 60000) return null;
+  if (!Number.isFinite(age) || age < -300000 || age > 72 * 3600000) return null;
 
   // Ignore remarks (which can mention earlier conditions) and nearby showers.
   const raw = (metar?.rawOb ?? nws?.rawMessage ?? "").split(" RMK")[0];
@@ -107,16 +107,32 @@ module.exports = async function weather(req, res) {
           "User-Agent":
             "CampusTour/1.0 (https://github.com/chenyuan99/virginia-tech-virtual-campus-tour)",
         },
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(url === sources[0] ? 5500 : 3500),
       });
       if (!result.ok) continue;
-      const current = observation(await result.json());
-      if (!current) continue;
+      // Send the last three days of snow and temperature observations so
+      // visitors can catch up without sending us a player ID or saved state.
+      const data = await result.json();
+      const records = (Array.isArray(data) ? data : (data?.features ?? [data]))
+        .map(observation)
+        .filter(Boolean)
+        .sort((a, b) => a.at - b.at);
+      const current = records.at(-1);
+      if (!current || Date.now() - current.at >= 90 * 60000) continue;
+      const history = records
+        .slice(0, -1)
+        .map(({ at, degrees, snow, rain, intensity }) => ({
+          at,
+          degrees,
+          snow,
+          rain,
+          intensity,
+        }));
       res.setHeader(
         "Cache-Control",
         "public, max-age=60, s-maxage=300, stale-while-revalidate=60",
       );
-      return res.status(200).json(current);
+      return res.status(200).json({ ...current, history });
     } catch {
       // The second feed can still have a valid observation during an outage.
     }

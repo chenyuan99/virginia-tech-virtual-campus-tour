@@ -1,6 +1,29 @@
 function campusWeather(redraw) {
   const el = (id) => document.getElementById(id);
   const picker = el("conditions");
+  const snow = Snow.create();
+  let pack = snow.sample();
+  function updateSnow() {
+    const next = snow.sample();
+    const percent = Math.round(next.ground * 100);
+    const changing =
+      next.trend > 0 ? "Building up" : next.trend < 0 ? "Melting" : "Settled";
+    const visible =
+      next.ground > 0 || next.roofs > 0 || next.trees > 0 || current.snow;
+    el("snowStatus").hidden = !visible;
+    if (visible) {
+      el("snowLabel").textContent =
+        (next.preview ? "Preview" : "Snow cover") + " · " + changing;
+      el("snowValue").textContent = percent + "%";
+      el("snowMeter").value = percent;
+    }
+    const changed =
+      pack.ground !== next.ground ||
+      pack.roofs !== next.roofs ||
+      pack.trees !== next.trees;
+    pack = next;
+    return changed;
+  }
   const canvas = el("precipitation");
   const ctx = canvas.getContext("2d");
   const clock = new Intl.DateTimeFormat("en-US", {
@@ -61,6 +84,7 @@ function campusWeather(redraw) {
         : pending
           ? "Virginia Tech Airport"
           : "Using the default sky";
+    updateSnow();
     canvas.hidden = !(active && (current.rain || current.snow));
     lastFrame = 0;
     redraw(preview);
@@ -80,11 +104,14 @@ function campusWeather(redraw) {
     if (!report) update();
     try {
       const response = await fetch("/api/weather", {
-        signal: AbortSignal.timeout(9000),
+        signal: AbortSignal.timeout(11000),
       });
       if (!response.ok) throw Error("Weather unavailable");
       const value = await response.json();
-      if (recent(value) && (!report || value.at >= report.at)) report = value;
+      if (recent(value) && (!report || value.at >= report.at)) {
+        snow.receive(value);
+        report = value;
+      }
     } catch {
       // Preserve a recent, timestamped observation through brief outages.
     } finally {
@@ -93,7 +120,13 @@ function campusWeather(redraw) {
       update();
     }
   }
-  picker.onchange = () => update(true);
+  picker.onchange = () => {
+    snow.select(picker.value);
+    update(true);
+  };
+  setInterval(() => {
+    if (active && !document.hidden && updateSnow()) redraw(false);
+  }, 1000);
   setInterval(refresh, 30000);
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("online", () => {
@@ -105,6 +138,7 @@ function campusWeather(redraw) {
   function enable(on) {
     active = on;
     picker.value = "";
+    snow.select("");
     update();
     if (on) refresh();
   }
@@ -184,6 +218,9 @@ function campusWeather(redraw) {
     enable,
     icon,
     draw,
+    get snow() {
+      return pack;
+    },
     get current() {
       return current;
     },

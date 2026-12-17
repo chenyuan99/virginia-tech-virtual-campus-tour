@@ -1221,3 +1221,31 @@ dialog:has(#map:not([hidden])) {
     top: calc(var(--gap) + 81px);
   }
 }
+#snowStatus {
+  margin-top: 10px;
+  color: #d8efff;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+#snowStatus div {
+  display: flex;
+  justify-content: space-between;
+}
+#snowMeter {
+  width: 100%;
+  height: 6px;
+  display: block;
+  margin-top: 6px;
+  accent-color: #afe0ff;
+  border: 0;
+  background: #ffffff25;
+  border-radius: 6px;
+  overflow: hidden;
+}
+#snowMeter::-webkit-progress-bar {
+  background: transparent;
+}
+#snowMeter::-webkit-progress-value {
+  background: #b3e2ff;
+  border-radius: 6px;
+}

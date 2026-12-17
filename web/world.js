@@ -107,7 +107,7 @@ const World = (() => {
       }
     };
   }
-  function gpu(canvas, gl, mesh, bins, shadow, south, lights) {
+  function gpu(canvas, gl, mesh, bins, shadow, south, lights, surface) {
     const program = gl.createProgram();
     function shader(type, code) {
       const obj = gl.createShader(type);
@@ -120,9 +120,9 @@ const World = (() => {
     shader(
       gl.VERTEX_SHADER,
       `precision highp float;
- attribute vec3 pos; attribute vec3 tint; attribute float emit;
+ attribute vec3 pos; attribute vec3 tint; attribute float emit;attribute float snowCode;
  uniform vec3 eye;uniform vec4 rot;uniform vec2 focal;uniform float layer;
- varying vec3 color;varying vec3 point;varying float depth;varying float power;
+ varying vec3 color;varying vec3 point;varying float depth;varying float power;varying float cover;
  void main(){
    point=pos*.015625;
    if(layer==2.)point=pos*vec3(.133,.133,.0625);
@@ -131,17 +131,38 @@ const World = (() => {
    float d=dot(q.xy,rot.yx);
    float t=d*rot.w+q.z*rot.z;
    gl_Position=vec4((q.x*rot.x-q.y*rot.y)*focal.x,(q.z*rot.w-d*rot.z)*focal.y,1.00013*t-.18,t);
-   depth=t;color=tint;power=emit;
+   depth=t;color=tint;power=emit;cover=snowCode;
  }`,
     );
     shader(
       gl.FRAGMENT_SHADER,
       `precision highp float;
- varying vec3 color;varying vec3 point;varying float depth;varying float power;
- uniform sampler2D shade,pools,southShade;uniform vec3 timeLight,weatherLight;uniform float leafLoss;uniform float layer;
+ varying vec3 color;varying vec3 point;varying float depth;varying float power;varying float cover;
+ uniform sampler2D shade,pools,southShade;uniform vec3 timeLight,weatherLight,snowPack;uniform float leafLoss;uniform float layer;
  float hash(vec2 q){ vec3 p=fract(vec3(q.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z); }
+ // The same clumps persist during a thaw because the noise is anchored
+ // in world coordinates. Darker hollows keep the last patches of snow.
+ float clumps(vec2 p) {
+   vec2 i=floor(p), f=fract(p);
+   f=f*f*(3.-2.*f);
+   return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+              mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+ }
  void main(){
   vec3 c=color;
+  if (cover>.5) {
+    bool canopy=cover>2.5;
+    float amount=canopy?snowPack.y:cover<1.5?snowPack.x:snowPack.z;
+    if(amount>0.){
+      vec2 s=point.xy+point.z*vec2(.33,.21);
+      float patchiness=clumps(s*.28)*.57+clumps(s*.94)*.29+clumps(s*3.8)*.14;
+      float threshold=clamp((patchiness-.5)*1.38+.5,.04,.96);
+      float mask=smoothstep(threshold-.095,threshold+.095,amount*1.12-.06);
+      float slope=canopy?cover/255.:1.;
+      vec3 snow=vec3(.865,.918,.97)*(.91+.12*patchiness);
+      c=mix(c,snow,mask*slope);
+    }
+  }
   float night=timeLight.x,amber=timeLight.y,lit=timeLight.z;
   float overcast=weatherLight.x,mist=weatherLight.y,storm=weatherLight.z;
   float pool=0.;
@@ -199,6 +220,7 @@ const World = (() => {
     const u = (k) => gl.getUniformLocation(program, k),
       timeLight = u("timeLight"),
       weatherLight = u("weatherLight"),
+      snowPack = u("snowPack"),
       leafLoss = u("leafLoss"),
       eye = u("eye"),
       rot = u("rot"),
@@ -207,7 +229,18 @@ const World = (() => {
     const geometry = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
     gl.bufferData(gl.ARRAY_BUFFER, mesh.byteLength, gl.DYNAMIC_DRAW);
+    // Store the static surface byte separately from the seasonal colors.
+    const snowBuffer = gl.createBuffer();
+    const codes = new Uint8Array(surface.length * 3);
+    for (let i = 0, j = 0; i < surface.length; i++, j += 3)
+      codes[j] = codes[j + 1] = codes[j + 2] = surface[i];
+    gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, codes, gl.STATIC_DRAW);
+    const snowCode = gl.getAttribLocation(program, "snowCode");
     function meshAttributes() {
+      gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffer);
+      gl.enableVertexAttribArray(snowCode);
+      gl.vertexAttribPointer(snowCode, 1, gl.UNSIGNED_BYTE, false, 1, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
       for (const [key, offset, fmt, norm] of [
         ["pos", 0, gl.SHORT, false],
@@ -318,6 +351,12 @@ const World = (() => {
       }
       const { width: w, height: h } = canvas,
         p = projection(view, w, h);
+      gl.uniform3f(
+        snowPack,
+        light.snow.ground,
+        light.snow.trees,
+        light.snow.roofs,
+      );
       gl.uniform3f(weatherLight, light.overcast, light.mist, light.storm);
       gl.uniform3f(timeLight, light.night, light.amber, light.on);
       gl.viewport(0, 0, w, h);
@@ -361,11 +400,12 @@ const World = (() => {
     img.src = window.files?.["shade.png"] || "shade.png";
     const south = new Image();
     south.src = window.files?.["south.png"] || "south.png";
-    const [buffer, walls, raw, metadata] = await Promise.all([
+    const [buffer, walls, raw, metadata, snowData] = await Promise.all([
       read("campus.bin"),
       read("walls.json", "json"),
       read("lights.bin"),
       read("seasons.bin"),
+      read("snow.bin"),
       img.decode(),
       south.decode(),
     ]);
@@ -427,13 +467,24 @@ const World = (() => {
           antialias: true,
           preserveDrawingBuffer: true,
         });
+    const surface = new Uint8Array(snowData);
+    if (surface.length !== first / 3)
+      throw Error("Snow data does not match campus geometry");
     const render = gl
-      ? gpu(canvas, gl, mesh, bins, img, south, lights)
+      ? gpu(canvas, gl, mesh, bins, img, south, lights, surface)
       : software(canvas, asm, base, mesh, bins, lights);
     const tags = new Uint8Array(metadata);
     let seasonKey;
     function draw(view, light) {
-      const changed = seasonKey !== light.season.key;
+      const key = gl
+        ? light.season.key
+        : [
+            light.season.key,
+            ...[light.snow.ground, light.snow.trees, light.snow.roofs].map(
+              (v) => Math.round(v * 50),
+            ),
+          ].join("/");
+      const changed = seasonKey !== key;
       if (changed) {
         // The WASM framebuffer can grow and invalidate previous memory views.
         Seasons.paint(
@@ -441,8 +492,10 @@ const World = (() => {
           packed,
           tags,
           light.season,
+          gl ? null : surface,
+          light.snow,
         );
-        seasonKey = light.season.key;
+        seasonKey = key;
       }
       render(view, light, changed);
     }

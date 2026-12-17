@@ -2,6 +2,7 @@ import numpy as np, json, math, gzip, struct
 from season_shadows import save_shadows
 from PIL import Image, ImageDraw, ImageFilter
 from mesh import meshes
+from snow import exposure
 
 geo = meshes()
 out = "north/"
@@ -26,9 +27,9 @@ for pos, col, mat, kind in geo:
     n = np.cross(pos[:, 1] - pos[:, 0], pos[:, 2] - pos[:, 0])
     area = np.linalg.norm(n, axis=1)
     n /= np.maximum(1e-9, area[:, None])
-    # One byte of material and one of baked light per triangle. Match the
+    # Material, baked light and snow exposure per triangle. Match the
     # exact spatial and LOD sort order of the original mesh.
-    tag = np.zeros((len(mat), 2), dtype="u1")
+    tag = np.zeros((len(mat), 3), dtype="u1")
     for name in np.unique(mat):
         base_name = name.split(".")[0]
         code = {
@@ -56,6 +57,13 @@ for pos, col, mat, kind in geo:
             d.polygon(t, fill=195)
             if code < 10 and code != 5:
                 winter.polygon(t, fill=195)
+    elevated = pos[:, :, 2].min(axis=1) > 3.5
+    tag[:, 2] = exposure(
+        tag[:, 0],
+        n[:, 2],
+        (mat == "Blue slate") & elevated,
+        (mat == "Oak bark") & elevated,
+    )
     sun = np.maximum(0, n @ [-0.62, -0.43, 0.655])
     energy = (0.82 + 0.18 * n[:, 2, None]) * [0.47, 0.53, 0.66] + sun[:, None] * [
         1.06,

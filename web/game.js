@@ -63,7 +63,7 @@ const weather = campusWeather((preview) => {
 });
 function refreshSeason() {
   const mode = $("seasonMode").value;
-  const next = Seasons.at(Date.now(), mode, weather.current.snow);
+  const next = Seasons.at(Date.now(), mode, weather.snow.ground > 0.45);
   if (!season || next.key !== season.key) dirty = true;
   season = next;
   document.body.dataset.season = season.name;
@@ -643,6 +643,7 @@ let slow = 0,
 function paintScene() {
   const light = Sky.light(minutes / 60, weather.current);
   light.season = season;
+  light.snow = weather.snow;
   if (!world.gl) canvas.style.opacity = String(1 - light.mist * 0.43);
   if (!world.gl)
     canvas.style.filter =

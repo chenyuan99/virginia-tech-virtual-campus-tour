@@ -41,7 +41,7 @@ const Seasons = (() => {
     const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
   }
-  function at(now, mode = "", snow = false) {
+  function at(now, mode = "", buried = false) {
     const parts = dateFormat.formatToParts(now);
     const part = (type) => Number(parts.find((p) => p.type === type).value);
     const month = part("month"),
@@ -56,7 +56,7 @@ const Seasons = (() => {
           : m < 9
             ? "Summer"
             : "Autumn";
-    const key = m + (snow ? 20 : 0);
+    const key = m + (buried ? 20 : 0);
     const green = ramp(3, 4.4, m) * (1 - ramp(10.8, 12, m));
     const mature = ramp(4.4, 6.2, m);
     const autumn = ramp(9, 10.7, m);
@@ -69,18 +69,12 @@ const Seasons = (() => {
     const palette = [];
     grass.forEach(([dry, bud, lush, fall], i) => {
       const growing = mix(mix(rgb(bud), rgb(lush), mature), rgb(fall), autumn);
-      palette[i + 1] = snow
-        ? rgb(["e2edf4", "edf5f9", "d2e1eb"][i])
-        : mix(rgb(dry), growing, green);
+      palette[i + 1] = mix(rgb(dry), growing, green);
     });
-    palette[4] = snow
-      ? rgb("afcabb")
-      : mix(rgb("47614a"), rgb("658537"), green);
-    palette[6] = snow
-      ? rgb("85aaa3")
-      : mix(rgb("2a5648"), rgb("406837"), green);
+    palette[4] = mix(rgb("47614a"), rgb("658537"), green);
+    palette[6] = mix(rgb("2a5648"), rgb("406837"), green);
     // Blooming petals and autumn litter use the small scattered leaf meshes.
-    const litter = !snow && ((m >= 3.65 && m < 5) || (m >= 10 && m < 12));
+    const litter = !buried && ((m >= 3.65 && m < 5) || (m >= 10 && m < 12));
     palette[5] = m < 5 ? rgb("ffced6") : null;
     const bare = new Set();
     const fade = [];
@@ -98,7 +92,7 @@ const Seasons = (() => {
 
   // Apply once on a date, snow or preview change. A collapsed triangle is
   // invisible in both renderers and retains its place in every LOD range.
-  function paint(mesh, packed, tags, state) {
+  function paint(mesh, packed, tags, state, surface, snow) {
     if (
       tags.length * 15 !== mesh.length ||
       packed.length !== (tags.length / 2) * 21
@@ -110,7 +104,16 @@ const Seasons = (() => {
       i += 2, src += 21, dst += 30
     ) {
       const tag = tags[i];
-      if (!tag) continue;
+      // The software renderer uses the same snow mask as the WebGL shader.
+      const code = surface ? surface[i / 2] : 0;
+      if (!tag && !code) continue;
+      const coverage = !code
+        ? 0
+        : code === 1
+          ? snow.ground
+          : code === 2
+            ? snow.roofs
+            : (snow.trees * code) / 255;
       const hide = tag === 5 ? !state.litter : tag >= 10 && state.bare.has(tag);
       const color = state.palette[tag];
       const light = tag <= 3 ? 1 : tags[i + 1] / 192;
@@ -124,12 +127,13 @@ const Seasons = (() => {
         if (hide) continue;
         for (let k = 0; k < 3; k++) {
           const baked = packed[src + 18 + k];
-          mesh[v + 6 + k] = color
+          const dry = color
             ? Math.min(
                 255,
                 Math.round(color[k] * light * (1 - blend) + baked * blend),
               )
             : baked;
+          mesh[v + 6 + k] = Math.round(dry + (222 + 10 * k - dry) * coverage);
         }
       }
     }

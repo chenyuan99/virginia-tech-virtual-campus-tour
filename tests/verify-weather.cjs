@@ -75,7 +75,7 @@ test("reject stale or mismatched data, try NWS, then fail safely", async () => {
       visibility: { value: 800 },
     },
   };
-  const fallback = await check([stale, nws]);
+  const fallback = await check([stale, { features: [nws] }]);
   assert.equal(fallback.body.kind, "Snow");
   assert.equal(fallback.body.wind, 10);
   assert.ok(fallback.body.mist > 0.85);
@@ -108,7 +108,10 @@ test("manual previews work offline and switching to live clears particles", () =
       },
     });
   const weather = vm.runInNewContext(
-    fs.readFileSync("web/weather.js", "utf8") + "\ncampusWeather(()=>{})",
+    fs.readFileSync("web/snow.js", "utf8") +
+      "\n" +
+      fs.readFileSync("web/weather.js", "utf8") +
+      "\ncampusWeather(()=>{})",
     {
       innerWidth: 1200,
       innerHeight: 800,
@@ -134,4 +137,17 @@ test("manual previews work offline and switching to live clears particles", () =
   nodes.conditions.value = "";
   nodes.conditions.onchange();
   assert.ok(nodes.precipitation.hidden);
+});
+
+test("history is chronological, station-specific and separate from current conditions", async () => {
+  const prior = { ...report("-SN OVC010")[0], obsTime: now / 1000 - 9000 };
+  const current = report("CLR")[0];
+  const stale = { ...prior, obsTime: now / 1000 - 80 * 3600 };
+  const other = { ...prior, icaoId: "KJFK" };
+  const { body } = await check([[current, stale, prior, other]]);
+  assert.equal(body.kind, "Clear");
+  assert.equal(body.history.length, 1);
+  assert.equal(body.history[0].snow, true);
+  assert.equal(body.history[0].at, now - 9000000);
+  assert.equal(body.history[0].rawOb, undefined);
 });

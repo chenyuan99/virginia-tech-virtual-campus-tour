@@ -12,7 +12,15 @@ This is an independent, stylized model of Virginia Tech in Blacksburg, Virginia.
 
 The tour follows the calendar in Blacksburg. Spring starts March 1, summer June 1, autumn September 1 and winter December 1. Trees leaf out and shed their canopies at different times. Spring brings blossoms, the summer lawns turn deep green, and leaves turn amber and crimson in autumn. In winter the lawns go dormant, the evergreens keep their needles and bare branches cast narrower shadows.
 
-Open the clock with **T** and use the season menu to preview any season. Choose **Live** to follow today’s date. The season, clock and weather controls are independent. Snow whitens the grass and shrubs while it is falling. The tour uses an illustrated growth cycle and does not track accumulated snow or the bloom dates of individual trees.
+Open the clock with **T** and use the season menu to preview any season. Choose **Live** to follow today’s date. The season, clock and weather controls are independent. The seasonal foliage is an illustration of the annual growth cycle.
+
+### Snow cover
+
+Lawns, trees and roofs collect snow at different rates. Cold ground holds snow after a storm, while warm air and rain melt it. The clock panel shows simulated lawn cover from 0 to 100%. This is a game estimate based on weather reports, not a measurement of snow depth.
+
+Try **T → Weather → Snow** for an accelerated storm. Choose **Clear** or **Rain** to watch the thaw. One second in the preview models four minutes of weather. **Live** restores the local snow state. Previews never change the saved snow or the walk.
+
+The browser stores the snow depths and latest weather checkpoint in a separate localStorage entry. When you return, the tour replays up to 72 hours of station reports. Each observation drives at most one hour of simulated weather. If reports go missing for longer, the remaining snow slowly fades over three days.
 
 ### Live weather and saved walks
 
@@ -46,9 +54,9 @@ cd virginia-tech-virtual-campus-tour
 npm start
 ```
 
-Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `python3 tools/offline.py` and open the resulting `Virtual Campus Tour.html` directly. A static host can serve `web/` on its own. Offline and static copies have weather previews and a default sky. Keep the three `.bin` files together because the client unpacks them.
+Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `python3 tools/offline.py` and open the resulting `Virtual Campus Tour.html` directly. A static host can serve `web/` on its own. Offline and static copies have weather previews and a default sky. Keep the four `.bin` files together because the client unpacks them.
 
-[The weather endpoint](api/weather.js) reads a fixed station from the [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) and falls back to the [National Weather Service](https://api.weather.gov/stations/KBCB/observations/latest). It never requests the player’s location. Reports older than 90 minutes are ignored. The walk remains playable during outages.
+[The weather endpoint](api/weather.js) reads a fixed station from the [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) and falls back to the [National Weather Service](https://api.weather.gov/stations/KBCB/observations/latest). It never requests the player’s location. The current report must be less than 90 minutes old. Older observations are used only for snow history. The walk remains playable during outages.
 
 ### Deploy with Vercel
 
@@ -59,6 +67,7 @@ For a fork, import the repository into Vercel with the repository root as the pr
 ## Change the tour
 
 - [game.js](web/game.js) defines stops, arrival distances, movement, touch controls and the map. [sky.js](web/sky.js) handles the sky and time of day.
+- [snow.js](web/snow.js) computes accumulation and melt. The scene exporter writes one byte per triangle to `snow.bin` to distinguish grass, roofs and the exposed upper surfaces of vegetation. Snow patches follow world coordinates in WebGL. The software renderer blends colors per triangle.
 - [seasons.js](web/seasons.js) sets the calendar and palettes. The exporter stores a material code and brightness for each triangle in `seasons.bin`, ordered like `campus.bin`. Both renderers update the same vertex data. The shadow textures carry separate leaf-on and leaf-off masks in red and green.
 - [world.js](web/world.js) loads geometry, draws the scene with WebGL and handles collisions. [raster.ts](tools/raster.ts) compiles to WebAssembly for mesh decoding and software rendering.
 - [scene.py](tools/scene.py) and [shapes.py](tools/shapes.py) build the Drillfield in Blender. [south.py](tools/south.py) adds South Campus and the athletics district to the exported geometry.

@@ -68,9 +68,27 @@ for (const mode of ["Spring", "Summer", "Autumn", "Winter"]) {
   if (mode === "Autumn") assert.equal(rgb(12), fallColor);
 }
 assert.equal(fields.size, 4);
-const grass = rgb(1);
-paint(at(date, "", true));
+const mask = read("snow");
+assert.equal(mask.length, count);
+const roof = mask.indexOf(2),
+  twig = mask.findIndex((v, i) => v > 100 && tags[i * 2] === 0);
+assert.ok(roof >= 0 && twig >= 0 && mask[samples.get(1)] === 1);
+const colorAt = (i) => mesh.subarray(i * 30 + 6, i * 30 + 9).toString("hex");
+const grass = rgb(1),
+  dryRoof = colorAt(roof),
+  dryTwig = colorAt(twig);
+const snowy = (ground, trees, roofs) =>
+  Seasons.paint(mesh, packed, tags, winter, mask, { ground, trees, roofs });
+snowy(0.5, 1, 0);
 assert.notEqual(rgb(1), grass);
+assert.notEqual(colorAt(twig), dryTwig);
+assert.equal(colorAt(roof), dryRoof);
+snowy(0, 0, 1);
+assert.equal(rgb(1), grass);
+assert.equal(colorAt(twig), dryTwig);
+assert.notEqual(colorAt(roof), dryRoof);
+snowy(0, 0, 0);
+assert.equal(colorAt(roof), dryRoof);
 paint(at(date, "Autumn"));
 assert.equal(collapsed(12), false);
 assert.equal(rgb(12), fallColor);

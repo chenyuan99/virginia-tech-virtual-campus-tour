@@ -19,6 +19,7 @@ from fontTools.ttLib import TTFont
 from fontTools.pens.basePen import BasePen
 from southdata import ws
 from branches import crown
+from snow import exposure
 
 base = Path("north")
 out = Path("combined")
@@ -69,7 +70,14 @@ def face(pts, col, e=0, k=1, g=False, season=0):
     v = [pt(*p) for p in pts]
     if g and col == "91a450":
         season = 3
-    tag = (season, round(k * 192) if season >= 10 else 0)
+    surface = (
+        2
+        if col == slate and min(p[2] for p in v) > 4 and not e
+        else 3
+        if col == "604138"
+        else 0
+    )
+    tag = (season, round(k * 192) if season >= 10 else 0, surface)
     for j in range(2, len(v)):
         (ground if g else mesh).append(((v[0], v[j - 1], v[j]), rgb(col, k), e, tag))
 
@@ -973,6 +981,9 @@ def pack(data, k):
     p = np.array(p)
     col = np.uint8(col)
     e = np.uint8(e)
+    normals = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    up = normals[:, 2] / np.maximum(1e-9, np.linalg.norm(normals, axis=1))
+    tag[:, 2] = exposure(tag[:, 0], up, tag[:, 2] == 2, tag[:, 2] == 3)
     coord = np.rint((p + [0, 200, 0]) * [32, 32, 64])
     assert np.abs(coord).max() < 32768, coord.reshape(-1, 3).min(0)
     q = coord.astype("<i2").reshape(-1, 9).view("u1")
@@ -1015,10 +1026,12 @@ me, mb, ml, mp, mc, mt = pack(mesh, 3)
 idx = next(i for i, r in enumerate(entries) if r[5] != 1)
 off = sum(r[0] for r in entries[:idx])
 north = (base / "seasons.raw").read_bytes()
-assert len(north) == 2 * n
-(out / "seasons.bin").write_bytes(
-    gzip.compress(north[: 2 * off] + gt + north[2 * off :] + mt, mtime=0)
+assert len(north) == 3 * n
+tags = np.frombuffer(north[: 3 * off] + gt + north[3 * off :] + mt, dtype="u1").reshape(
+    -1, 3
 )
+(out / "seasons.bin").write_bytes(gzip.compress(tags[:, :2].tobytes(), mtime=0))
+(out / "snow.bin").write_bytes(gzip.compress(tags[:, 2].tobytes(), mtime=0))
 write(
     "campus.bin",
     entries[:idx] + ge + entries[idx:] + me,

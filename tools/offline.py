@@ -24,6 +24,7 @@ obj = {
         ("campus.bin", "application/octet-stream"),
         ("lights.bin", "application/octet-stream"),
         ("seasons.bin", "application/octet-stream"),
+        ("snow.bin", "application/octet-stream"),
         ("shade.png", "image/png"),
         ("south.png", "image/png"),
         ("walls.json", "application/json"),
@@ -42,7 +43,7 @@ html = html.replace(
     + (d / "world.js").read_text()
     + "</script>",
 )
-for script in ("seasons.js", "progress.js", "weather.js"):
+for script in ("seasons.js", "progress.js", "snow.js", "weather.js"):
     html = html.replace(
         f'<script src="{script}"></script>',
         "<script>" + (d / script).read_text() + "</script>",

@@ -75,6 +75,7 @@ for script in ["pack.py", "bake-lights.py", "south.py"]:
 for name in [
     "campus.bin",
     "seasons.bin",
+    "snow.bin",
     "walls.json",
     "lights.bin",
     "map.webp",
