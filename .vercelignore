@@ -1,0 +1,10 @@
+generated/
+.ruff_cache/
+.venv/
+.github/
+tests/
+tools/
+*.blend*
+*.log
+Virtual Campus Tour.html
+.env*

@@ -177,7 +177,6 @@ panel.onclick = (e) => {
 };
 panel.onclose = () => {
   prev = 0;
-  clockTick = 0;
   dirty = true;
 };
 function position(el, x, y) {
@@ -247,11 +246,34 @@ $("visit").onclick = () => {
   panel.close();
   start();
 };
-// The cycle advances only during active gameplay. Presets hold until resumed.
-let minutes = 990,
-  cycling = true,
-  clockTick = 0,
-  skyTick = 0;
+// Read wall time instead of accumulating frames. The next frame after sleep,
+// a paused walk or a background tab picks up the current time in Blacksburg.
+const campusTime = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hourCycle: "h23",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+function campusMinutes(now) {
+  const parts = campusTime.formatToParts(now);
+  const value = (type) => Number(parts.find((p) => p.type === type).value);
+  return value("hour") * 60 + value("minute") + value("second") / 60;
+}
+let minutes = campusMinutes(Date.now()),
+  live = true,
+  lastSecond = -1;
+function syncClock() {
+  if (!live) return;
+  const now = Date.now();
+  const second = Math.floor(now / 1000);
+  if (second === lastSecond) return;
+  lastSecond = second;
+  const previous = Math.floor(minutes);
+  minutes = campusMinutes(now);
+  if (Math.floor(minutes) !== previous) refreshTime();
+  dirty = true;
+}
 function refreshTime() {
   const m = Math.floor(minutes),
     h = Math.floor(m / 60);
@@ -266,17 +288,21 @@ function refreshTime() {
     .querySelector("use")
     .setAttribute("href", "#" + icon);
   $("clock").querySelector("span").textContent = text;
-  $("clock").setAttribute("aria-label", "Time of day, " + text);
+  $("clock").setAttribute(
+    "aria-label",
+    (live ? "Blacksburg time, " : "Preview time, ") + text,
+  );
   $("timeRange").value = m;
   $("timeRange").setAttribute("aria-valuetext", text);
+  $("timeMode").textContent = live ? "Blacksburg · ET" : "Preview";
   $("cycle")
     .querySelector("use")
-    .setAttribute("href", cycling ? "#pause" : "#play");
-  $("cycle").querySelector("span").textContent = cycling
-    ? "Pause cycle"
-    : "Resume cycle";
+    .setAttribute("href", live ? "#pause" : "#play");
+  $("cycle").querySelector("span").textContent = live
+    ? "Hold time"
+    : "Back to live";
   for (const b of $("times").children)
-    b.setAttribute("aria-pressed", !cycling && m === +b.dataset.minute);
+    b.setAttribute("aria-pressed", !live && m === +b.dataset.minute);
 }
 function toggleTime(open) {
   $("timePanel").hidden = !open;
@@ -286,20 +312,20 @@ function toggleTime(open) {
     refreshTime();
   }
 }
-function setTime(m, automatic) {
-  minutes = m;
-  cycling = automatic;
+function setTime(override = null) {
+  live = override === null;
+  minutes = override ?? campusMinutes(Date.now());
+  lastSecond = -1;
   refreshTime();
   dirty = true;
 }
 $("clock").onclick = () => toggleTime($("timePanel").hidden);
-$("cycle").onclick = () => setTime(minutes, !cycling);
-$("timeRange").oninput = (e) => setTime(+e.target.value, false);
+$("cycle").onclick = () => setTime(live ? minutes : null);
+$("timeRange").oninput = (e) => setTime(+e.target.value);
 for (const b of $("times").children)
-  b.onclick = () => setTime(+b.dataset.minute, false);
+  b.onclick = () => setTime(+b.dataset.minute);
 $("nightStart").onclick = () => {
-  setTime(1320, true);
-  start();
+  start(1320);
 };
 document.addEventListener("pointerdown", (e) => {
   if (!$("timePanel").hidden && !e.target.closest("#timePanel,#clock"))
@@ -327,7 +353,6 @@ $("exit").onclick = () => {
   playing = false;
   panel.close();
   reset();
-  setTime(990, true);
   $("clock").hidden = true;
   $("welcome").hidden = false;
   document.body.classList.add("home");
@@ -342,7 +367,7 @@ function load() {
       return null;
     }));
 }
-async function start() {
+async function start(override = null) {
   if (loading) return;
   loading = true;
   $("start").lastElementChild.textContent = "Loading campus…";
@@ -358,10 +383,8 @@ async function start() {
   $("hud").hidden = $("pauseButton").hidden = false;
   if (!playing) {
     playing = true;
-    clockTick = 0;
-    skyTick = 0;
+    setTime(override);
     $("clock").hidden = false;
-    refreshTime();
     scale = w.gl ? 1 : 0.72;
     resize();
     tone(392);
@@ -376,7 +399,7 @@ async function start() {
   prev = 0;
   status();
 }
-$("start").onclick = start;
+$("start").onclick = () => start();
 function status() {
   let near = 1e3,
     loc =
@@ -450,7 +473,7 @@ window.addEventListener("resize", resize);
 window.addEventListener("blur", clearInput);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    prev = clockTick = 0;
+    prev = 0;
     clearInput();
     audio?.suspend();
   } else if (!muted) audio?.resume();
@@ -544,15 +567,7 @@ let slow = 0,
 function frame(t) {
   requestAnimationFrame(frame);
   if (!playing || panel.open || document.hidden) return;
-  if (cycling && clockTick) {
-    const before = Math.floor(minutes);
-    minutes = (minutes + Math.min(1000, t - clockTick) * 0.006) % 1440;
-    if (Math.floor(minutes) !== before) refreshTime();
-    const twilight = Math.abs(minutes / 60 - 12);
-    if (t - skyTick > (twilight > 4.5 && twilight < 7.6 ? 125 : 410))
-      dirty = true;
-  }
-  clockTick = t;
+  syncClock();
   const delta = prev ? t - prev : 16;
   prev = t;
   const dt = Math.min(0.085, delta * 0.001);
@@ -619,7 +634,6 @@ function frame(t) {
     const light = Sky.light(minutes / 60);
     world.draw(view, light);
     Sky.draw(view, light, canvas.width, canvas.height);
-    skyTick = t;
     if (delta < 150) {
       frames++;
       sampleMs += delta;

@@ -2,7 +2,7 @@
 
 [**Start walking →**](https://virginia-tech-virtual-campus-tour.vercel.app/)
 
-Cross the Drillfield on an autumn afternoon, climb the steps to D2, or take a night walk to Lane Stadium. A full day passes in four minutes. Tap the clock to hold the light at your favorite time.
+Cross the Drillfield on an autumn afternoon, climb the steps to D2, or take a night walk to Lane Stadium. The clock and lighting follow local time in Blacksburg, Virginia (Eastern time, including daylight saving). Your device supplies the time, even offline. Tap the clock to hold a moment or preview a different hour. **Night walk** starts at 10 PM. Select **Back to live** to return to the current campus time.
 
 ![Autumn trees framing Burruss Hall across the Drillfield](web/hero.webp)
 

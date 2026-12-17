@@ -48,12 +48,12 @@
 <div id="pad"><div></div></div><button class="round" id="run" aria-label="Toggle running"><svg><use href="#walk"/></svg></button>
 </section>
 <aside id="timePanel" class="glass" aria-label="Time of day" hidden>
- <div class="timeHeading"><strong>Time of day</strong><button id="cycle"><svg><use href="#pause"/></svg><span>Pause cycle</span></button></div>
+ <div class="timeHeading"><strong id="timeMode">Blacksburg · ET</strong><button id="cycle"><svg><use href="#pause"/></svg><span>Hold time</span></button></div>
  <input id="timeRange" type="range" min="0" max="1439" step="1" aria-label="Set time of day">
  <div id="times"><button data-minute="355">Dawn</button><button data-minute="720">Day</button><button data-minute="1090">Sunset</button><button data-minute="1320">Night</button></div>
 </aside>
 <div id="tools">
-<button class="glass" id="clock" aria-controls="timePanel" aria-expanded="false" title="Time of day (T)" hidden><svg><use href="#sun"/></svg><span>4:30 PM</span></button>
+<button class="glass" id="clock" aria-controls="timePanel" aria-expanded="false" title="Time of day (T)" hidden><svg><use href="#sun"/></svg><span>--:--</span></button>
 <button class="round" id="sound" aria-label="Turn on sound" title="Sound"><svg><use href="#mute"/></svg></button>
 <button class="round" id="screen" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#full"/></svg></button>
 <button class="round" id="pauseButton" data-show="pausePanel" aria-label="Pause tour" hidden><svg><use href="#pause"/></svg></button>
@@ -82,7 +82,7 @@
 <h2>Controls</h2>
 <p>Roam campus at your own pace. Get close to a landmark to mark it on your map.</p>
 <dl><dt>Walk</dt><dd>W A S D or arrow keys</dd><dt>Look around</dt><dd>Drag or use Q and E</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Campus map</dt><dd>M</dd><dt>Time of day</dt><dd>T or tap the clock</dd><dt>Frame rate</dt><dd>F</dd><dt>Pause</dt><dd>Esc or P</dd></dl>
-<p>A full day lasts four minutes. Pick a time to hold it, or select Resume cycle to keep time moving.</p><p>On touchscreens, drag the left joystick to walk, swipe to look around and tap the walking figure to toggle running.</p>
+<p>The clock follows real time in Blacksburg, Virginia. Choose Hold time, drag the slider or pick a preset to preview the light. Select Back to live to return to campus time.</p><p>On touchscreens, drag the left joystick to walk, swipe to look around and tap the walking figure to toggle running.</p>
 </article>
 <article id="about" hidden><h2>The Drillfield</h2><p>An independent, illustrated tour of Virginia Tech in Blacksburg, Virginia. Built from an original Blender model of campus in autumn.</p>
 <p>Campus layout © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap contributors</a>. Architecture, terrain, and landscaping are stylized.</p>

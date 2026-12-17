@@ -7,7 +7,7 @@
   "scripts": {
     "start": "python3 -m http.server 4397 --bind 127.0.0.1 --directory web",
     "build": "asc tools/raster.ts --runtime stub --noAssert -O3 -o web/raster.wasm",
-    "test": "node --check web/game.js && node --check web/world.js && node --check web/sky.js && node tests/verify.cjs && node tests/verify-walk.cjs",
+    "test": "node --check web/game.js && node --check web/world.js && node --check web/sky.js && node tests/verify-clock.cjs && node tests/verify.cjs && node tests/verify-walk.cjs",
     "offline": "python3 tools/offline.py"
   },
   "devDependencies": {
