@@ -48,9 +48,16 @@ if (saved) {
 const visited = saved?.visited ?? new Set(),
   keys = new Set(),
   cl = (n, l, h) => Math.max(l, Math.min(h, n));
-const weather = campusWeather(() => {
+const weather = campusWeather((preview) => {
   dirty = true;
-  if (playing) refreshTime();
+  if (!playing) return;
+  syncClock();
+  refreshTime();
+  // Paint the selected preview immediately, even if Chrome throttles the next frame.
+  if (preview) {
+    weather.draw(performance.now(), view.yaw, softMotion);
+    paintScene();
+  }
 });
 const softMotion = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const mobile = matchMedia("(pointer:coarse),(max-width:700px)");
@@ -336,6 +343,7 @@ function toggleTime(open) {
   $("clock").setAttribute("aria-expanded", String(open));
   if (open) {
     clearInput();
+    syncClock();
     refreshTime();
   }
 }
@@ -606,6 +614,19 @@ let slow = 0,
   fast = 0,
   frames = 0,
   sampleMs = 0;
+function paintScene() {
+  const light = Sky.light(minutes / 60, weather.current);
+  if (!world.gl) canvas.style.opacity = String(1 - light.mist * 0.43);
+  if (!world.gl)
+    canvas.style.filter =
+      "brightness(" +
+      (1 - light.overcast * 0.24) +
+      ") saturate(" +
+      (1 - light.overcast * 0.35) +
+      ")";
+  world.draw(view, light);
+  Sky.draw(view, light, canvas.width, canvas.height);
+}
 function frame(t) {
   requestAnimationFrame(frame);
   if (!playing || panel.open || document.hidden) return;
@@ -674,17 +695,7 @@ function frame(t) {
       status();
       last = t;
     }
-    const light = Sky.light(minutes / 60, weather.current);
-    if (!world.gl) canvas.style.opacity = String(1 - light.mist * 0.43);
-    if (!world.gl)
-      canvas.style.filter =
-        "brightness(" +
-        (1 - light.overcast * 0.24) +
-        ") saturate(" +
-        (1 - light.overcast * 0.35) +
-        ")";
-    world.draw(view, light);
-    Sky.draw(view, light, canvas.width, canvas.height);
+    paintScene();
     if (delta < 150) {
       frames++;
       sampleMs += delta;

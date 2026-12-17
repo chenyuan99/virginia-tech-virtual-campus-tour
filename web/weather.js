@@ -42,7 +42,7 @@ function campusWeather(redraw) {
       Date.now() - r.at < 90 * 60000
     );
   }
-  function update() {
+  function update(preview = false) {
     const mode = picker.value;
     if (!recent(report)) report = null;
     current = previews[mode] || report || fallback;
@@ -63,7 +63,7 @@ function campusWeather(redraw) {
           : "Using the default sky";
     canvas.hidden = !(active && (current.rain || current.snow));
     lastFrame = 0;
-    redraw();
+    redraw(preview);
   }
   async function refresh() {
     if (!active || pending || document.hidden) return;
@@ -93,7 +93,7 @@ function campusWeather(redraw) {
       update();
     }
   }
-  picker.onchange = update;
+  picker.onchange = () => update(true);
   setInterval(refresh, 30000);
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("online", () => {
