@@ -138,17 +138,18 @@ const World = (() => {
       gl.FRAGMENT_SHADER,
       `precision highp float;
  varying vec3 color;varying vec3 point;varying float depth;varying float power;
- uniform sampler2D shade,pools,southShade;uniform vec3 timeLight;uniform float layer;
+ uniform sampler2D shade,pools,southShade;uniform vec3 timeLight,weatherLight;uniform float layer;
  float hash(vec2 q){ vec3 p=fract(vec3(q.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z); }
  void main(){
   vec3 c=color;
   float night=timeLight.x,amber=timeLight.y,lit=timeLight.z;
+  float overcast=weatherLight.x,mist=weatherLight.y,storm=weatherLight.z;
   float pool=0.;
   if(layer==1.||layer==4.){
     vec2 uvSouth=vec2(point.x+1024.,-point.y-210.)/vec2(1536.,1024.);
     float sh=texture2D(shade,vec2(.5+point.x/640.,.5-point.y/420.)).r;
     if(layer==4.)sh=point.y> -210.?0.:texture2D(southShade,uvSouth).r;
-    c*=1.-sh*vec3(.48,.42,.26)*(1.-.91*night);
+    c*=1.-sh*vec3(.48,.42,.26)*(1.-.91*night)*(1.-.85*overcast);
     vec2 uv=layer==4.?vec2(uvSouth.x,(1008.+uvSouth.y*1024.)/2032.):vec2(.5+point.x/640.,(210.-point.y)*2.4/2032.);
     pool=texture2D(pools,uv).r;
     if(layer==4.&&point.y> -210.)pool=0.;
@@ -163,6 +164,7 @@ const World = (() => {
   vec3 dusk=c*vec3(1.1,.72,.54)+vec3(.06,.005,.028);
   vec3 moon=c*vec3(.19,.27,.46)+vec3(.019,.029,.087);
   c=mix(mix(c,dusk,amber),moon,night);
+  c=mix(c,c*vec3(.73,.81,.89),overcast*(1.-night*.72))*(1.-storm*.22);
   c+=lit*pool*vec3(.63,.396,.134);
   if(power>250.){
     c=mix(c,vec3(1.,.995,.82),lit);
@@ -183,8 +185,10 @@ const World = (() => {
       clamp(1.45-(point.y-143.)/20.,.1,1.)*(.72+.28*cos(point.z*.24));
     c+=lit*wash*.0048*vec3(1.,.65,.29);
   }
-  float fog=layer==2.?.35:1.-exp(-.0000036*depth*depth);
-  gl_FragColor=vec4(mix(c,mix(mix(vec3(.98,.859,.706),vec3(.995,.51,.32),amber),vec3(.101,.144,.284),night),min(.78,fog)),1.);
+  float fog=layer==2.?mix(.35,1.,mist):1.-exp(-(.0000036+.00008*mist*mist)*depth*depth);
+  vec3 air=mix(mix(vec3(.98,.859,.706),vec3(.995,.51,.32),amber),vec3(.101,.144,.284),night);
+  vec3 haze=mix(mix(vec3(.84,.86,.87),vec3(.51,.57,.64),storm),vec3(.2,.24,.33),night);
+  gl_FragColor=vec4(mix(c,mix(air,haze,overcast),min(.78+.21*mist,fog)),1.);
  }`,
     );
     gl.linkProgram(program);
@@ -193,6 +197,7 @@ const World = (() => {
     gl.useProgram(program);
     const u = (k) => gl.getUniformLocation(program, k),
       timeLight = u("timeLight"),
+      weatherLight = u("weatherLight"),
       eye = u("eye"),
       rot = u("rot"),
       focal = u("focal"),
@@ -306,6 +311,7 @@ const World = (() => {
     return (view, light) => {
       const { width: w, height: h } = canvas,
         p = projection(view, w, h);
+      gl.uniform3f(weatherLight, light.overcast, light.mist, light.storm);
       gl.uniform3f(timeLight, light.night, light.amber, light.on);
       gl.viewport(0, 0, w, h);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

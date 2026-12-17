@@ -912,7 +912,7 @@ body:not(.home) #sky {
     padding: 0 10px;
   }
 }
-@media (max-width: 535px) {
+@media (max-width: 640px) {
   #clock {
     position: fixed;
     top: calc(var(--gap) + 49px);
@@ -1134,5 +1134,65 @@ dialog:has(#map:not([hidden])) {
   }
   #mapNote b {
     font-size: 1.18rem;
+  }
+}
+#precipitation {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#temperature {
+  padding-left: 0.52rem;
+  border-left: 1px solid #fff5;
+  color: #ffda89;
+  font-size: 0.9em;
+}
+#temperature:empty {
+  display: none;
+}
+#timePanel {
+  max-height: calc(100dvh - var(--gap) - 110px);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+#weatherRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid #fff3;
+  padding-top: 12px;
+  margin-top: 14px;
+}
+#conditions {
+  font: inherit;
+  color: #ffdc86;
+  background: #502835;
+  border: 1px solid #ffcf8180;
+  padding: 6px 8px;
+  border-radius: 10px;
+  max-width: 48%;
+  cursor: pointer;
+}
+#observation {
+  display: block;
+  margin-top: 7px;
+  color: #f4dfc8;
+}
+#confirmReset {
+  text-align: center;
+}
+#confirmReset button {
+  margin: 10px auto;
+  display: flex;
+}
+#saveStatus {
+  color: #71384a;
+}
+@media (min-width: 1031px) and (max-width: 1150px) {
+  #guide {
+    top: calc(var(--gap) + 81px);
   }
 }

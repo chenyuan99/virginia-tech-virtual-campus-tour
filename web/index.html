@@ -13,6 +13,11 @@
 <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></symbol>
 <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.35 9.35 0 1 0 11 11Z"/></symbol>
 <symbol id="dusk" viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 5v2m-8 1 2 2m14-2-2 2"/></symbol>
+<symbol id="cloud" viewBox="0 0 24 24"><path d="M6 19a5 5 0 0 1-.7-10A7 7 0 0 1 19 10a4.5 4.5 0 0 1-1 9Z"/></symbol>
+<symbol id="rain" viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 0-8A7 7 0 0 1 18 7a4 4 0 0 1 1 8M9 14l-2 5m7-5-3 8m7-4-1 3"/></symbol>
+<symbol id="snow" viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-1-1-4m10 12-1-4 4-1M7 18l1-4-4-1M20 11l-4-1 1-4"/></symbol>
+<symbol id="mist" viewBox="0 0 24 24"><path d="M4 6h12M7 10h14M2 14h14M6 18h13"/></symbol>
+<symbol id="storm" viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 0-8A7 7 0 0 1 18 7a4 4 0 0 1 1 8M13 10l-5 7h6l-3 5"/></symbol>
 <symbol id="audio" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 9q3 3 0 6M18 5q7 7 0 14"/></symbol>
 <symbol id="mute" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
 <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/></symbol>
@@ -40,6 +45,7 @@
 </div>
 <footer><span><svg><use href="#pin"/></svg>Blacksburg, Virginia</span><button data-show="about"><svg><use href="#info"/></svg>Credits</button></footer>
 </section>
+<canvas id="precipitation" aria-hidden="true" hidden></canvas>
 <section id="hud" hidden>
 <button class="glass" id="progress" data-show="map"><svg><use href="#fold"/></svg><span><b id="where">The Drillfield</b><span id="found">0 / 10 landmarks</span></span></button>
 <button id="guide" class="glass" data-show="map"><span id="needle">▲</span><span id="destination"></span></button>
@@ -47,13 +53,18 @@
 <div id="toast" role="status" class="glass"></div>
 <div id="pad"><div></div></div><button class="round" id="run" aria-label="Toggle running"><svg><use href="#walk"/></svg></button>
 </section>
-<aside id="timePanel" class="glass" aria-label="Time of day" hidden>
+<aside id="timePanel" class="glass" aria-label="Time and weather" hidden>
  <div class="timeHeading"><strong id="timeMode">Blacksburg · ET</strong><button id="cycle"><svg><use href="#pause"/></svg><span>Hold time</span></button></div>
  <input id="timeRange" type="range" min="0" max="1439" step="1" aria-label="Set time of day">
  <div id="times"><button data-minute="355">Dawn</button><button data-minute="720">Day</button><button data-minute="1090">Sunset</button><button data-minute="1320">Night</button></div>
+ <div id="weatherRow"><strong id="weatherName">Blacksburg weather</strong>
+ <select id="conditions" aria-label="Blacksburg weather">
+ <option value="">Live</option><option>Clear</option><option>Overcast</option><option>Rain</option><option>Snow</option><option>Fog</option><option>Thunderstorm</option>
+ </select></div>
+ <small id="observation"></small>
 </aside>
 <div id="tools">
-<button class="glass" id="clock" aria-controls="timePanel" aria-expanded="false" title="Time of day (T)" hidden><svg><use href="#sun"/></svg><span>--:--</span></button>
+<button class="glass" id="clock" aria-controls="timePanel" aria-expanded="false" title="Time and weather (T)" aria-describedby="weatherName observation" hidden><svg><use href="#sun"/></svg><span>--:--</span><small id="temperature"></small></button>
 <button class="round" id="sound" aria-label="Turn on sound" title="Sound"><svg><use href="#mute"/></svg></button>
 <button class="round" id="screen" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#full"/></svg></button>
 <button class="round" id="pauseButton" data-show="pausePanel" aria-label="Pause tour" hidden><svg><use href="#pause"/></svg></button>
@@ -74,22 +85,30 @@
 </article>
 <article id="pausePanel" hidden>
 <h2>Walk paused</h2>
+<small id="saveStatus"></small>
 <button class="primary" id="resume">Resume walk</button>
 <button data-show="map">Campus map</button><button data-show="controls">Controls</button>
-<button id="reset">Back to the start</button><button id="exit">Title screen</button>
+<button id="reset">Start over</button><button id="exit">Title screen</button>
+</article>
+<article id="confirmReset" hidden>
+<h2>Start over?</h2>
+<p>This clears your discoveries and saved position on this device and takes you back to the Drillfield.</p>
+<button class="primary" id="startOver">Start over</button>
+<button data-show="pausePanel">Keep my walk</button>
 </article>
 <article id="controls" hidden>
 <h2>Controls</h2>
 <p>Roam campus at your own pace. Get close to a landmark to mark it on your map.</p>
-<dl><dt>Walk</dt><dd>W A S D or arrow keys</dd><dt>Look around</dt><dd>Drag or use Q and E</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Campus map</dt><dd>M</dd><dt>Time of day</dt><dd>T or tap the clock</dd><dt>Frame rate</dt><dd>F</dd><dt>Pause</dt><dd>Esc or P</dd></dl>
-<p>The clock follows real time in Blacksburg, Virginia. Choose Hold time, drag the slider or pick a preset to preview the light. Select Back to live to return to campus time.</p><p>On touchscreens, drag the left joystick to walk, swipe to look around and tap the walking figure to toggle running.</p>
+<dl><dt>Walk</dt><dd>W A S D or arrow keys</dd><dt>Look around</dt><dd>Drag or use Q and E</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Campus map</dt><dd>M</dd><dt>Time &amp; weather</dt><dd>T or tap the clock</dd><dt>Frame rate</dt><dd>F</dd><dt>Pause</dt><dd>Esc or P</dd></dl>
+<p>The clock follows real time in Blacksburg, Virginia. Choose Hold time, drag the slider or pick a preset to preview the light. Select Back to live to return to campus time. The weather menu lets you preview conditions or follow the latest Virginia Tech Airport report.</p><p>On touchscreens, drag the left joystick to walk, swipe to look around and tap the walking figure to toggle running.</p>
 </article>
 <article id="about" hidden><h2>The Drillfield</h2><p>An independent, illustrated tour of Virginia Tech in Blacksburg, Virginia. Built from an original Blender model of campus in autumn.</p>
 <p>Campus layout © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap contributors</a>. Architecture, terrain, and landscaping are stylized.</p>
+<p>Weather observations from <a href="https://aviationweather.gov/data/metar/?id=KBCB" rel="noopener" target="_blank">NOAA · Virginia Tech Airport</a>.</p>
 <p>Type set in Fraunces and DM Sans. Sound is synthesized in your browser.</p>
 <p><a href="https://github.com/chenyuan99/virginia-tech-virtual-campus-tour" rel="noopener" target="_blank">Source code and credits</a></p></article>
 </dialog>
-<script src="sky.js"></script><script src="world.js"></script><script src="game.js"></script>
+<script src="sky.js"></script><script src="world.js"></script><script src="progress.js"></script><script src="weather.js"></script><script src="game.js"></script>
 </body><!--
 MIT License
 

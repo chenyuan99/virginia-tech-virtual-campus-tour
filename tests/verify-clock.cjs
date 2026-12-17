@@ -24,6 +24,7 @@ const { syncClock, setTime, read } = vm.runInNewContext(
     $,
     Date: { now: () => now },
     dirty: false,
+    weather: { icon: (name) => name },
     start: (minute) => setTime(minute),
   },
 );

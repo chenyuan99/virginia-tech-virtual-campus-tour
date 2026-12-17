@@ -38,9 +38,20 @@ let view = home(),
   prev = 0,
   tick = 0,
   scale = 1;
-const visited = new Set(),
+const progress = walkProgress(places);
+const saved = progress.load();
+if (saved) {
+  view = { ...saved.view, z: 2.04 };
+  target = saved.target;
+  $("start").lastElementChild.textContent = "Continue walk";
+}
+const visited = saved?.visited ?? new Set(),
   keys = new Set(),
   cl = (n, l, h) => Math.max(l, Math.min(h, n));
+const weather = campusWeather(() => {
+  dirty = true;
+  if (playing) refreshTime();
+});
 const softMotion = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const mobile = matchMedia("(pointer:coarse),(max-width:700px)");
 for (let i = 0; i < 19; i++) {
@@ -147,7 +158,23 @@ function clearInput() {
   drag = stick = null;
   $("pad").firstElementChild.style.transform = "";
 }
+function saveWalk() {
+  if (!playing) return;
+  const ok = progress.save(view, visited, target);
+  $("saveStatus").textContent = ok
+    ? "Saved on this device · " +
+      visited.size +
+      " of " +
+      places.length +
+      " discovered"
+    : "Storage unavailable · This walk is temporary";
+}
+window.addEventListener("pagehide", saveWalk);
+setInterval(() => {
+  if (playing && !document.hidden && !panel.open) saveWalk();
+}, 2000);
 function show(name) {
+  if (name === "pausePanel") saveWalk();
   toggleTime(false);
   clearInput();
   if (name === "map") {
@@ -286,7 +313,7 @@ function refreshTime() {
     m < 330 || m >= 1150 ? "moon" : m < 425 || m >= 1020 ? "dusk" : "sun";
   $("clock")
     .querySelector("use")
-    .setAttribute("href", "#" + icon);
+    .setAttribute("href", "#" + weather.icon(icon));
   $("clock").querySelector("span").textContent = text;
   $("clock").setAttribute(
     "aria-label",
@@ -344,15 +371,21 @@ function reset() {
   step = 0;
   tick = 0;
 }
-$("reset").onclick = () => {
+$("reset").onclick = () => show("confirmReset");
+$("startOver").onclick = () => {
+  progress.clear();
   reset();
   panel.close();
   status();
 };
 $("exit").onclick = () => {
+  saveWalk();
   playing = false;
+  weather.enable(false);
   panel.close();
-  reset();
+  clearInput();
+  $("toast").textContent = "";
+  $("start").lastElementChild.textContent = "Continue walk";
   $("clock").hidden = true;
   $("welcome").hidden = false;
   document.body.classList.add("home");
@@ -382,8 +415,12 @@ async function start(override = null) {
   document.body.classList.remove("home");
   $("hud").hidden = $("pauseButton").hidden = false;
   if (!playing) {
+    const floor = w.floor(view.x, view.y);
+    if (!w.can(view.x, view.y, floor)) view = home();
+    else view.z = floor + 1.87;
     playing = true;
     setTime(override);
+    weather.enable(true);
     $("clock").hidden = false;
     scale = w.gl ? 1 : 0.72;
     resize();
@@ -398,9 +435,11 @@ async function start(override = null) {
   dirty = true;
   prev = 0;
   status();
+  saveWalk();
 }
 $("start").onclick = () => start();
 function status() {
+  const count = visited.size;
   let near = 1e3,
     loc =
       view.y < -502
@@ -446,6 +485,7 @@ function status() {
       target = next;
     }
   }
+  if (visited.size !== count) saveWalk();
   $("where").textContent = loc;
   $("found").textContent = visited.size + " / " + places.length + " discovered";
   $("guide").hidden = target < 0;
@@ -473,6 +513,7 @@ window.addEventListener("resize", resize);
 window.addEventListener("blur", clearInput);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    saveWalk();
     prev = 0;
     clearInput();
     audio?.suspend();
@@ -480,6 +521,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.target === $("conditions") && e.code !== "Escape") return;
   if (playing && !panel.open && e.code === "KeyT") {
     toggleTime($("timePanel").hidden);
     return;
@@ -568,6 +610,7 @@ function frame(t) {
   requestAnimationFrame(frame);
   if (!playing || panel.open || document.hidden) return;
   syncClock();
+  weather.draw(t, view.yaw, softMotion);
   const delta = prev ? t - prev : 16;
   prev = t;
   const dt = Math.min(0.085, delta * 0.001);
@@ -631,7 +674,15 @@ function frame(t) {
       status();
       last = t;
     }
-    const light = Sky.light(minutes / 60);
+    const light = Sky.light(minutes / 60, weather.current);
+    if (!world.gl) canvas.style.opacity = String(1 - light.mist * 0.43);
+    if (!world.gl)
+      canvas.style.filter =
+        "brightness(" +
+        (1 - light.overcast * 0.24) +
+        ") saturate(" +
+        (1 - light.overcast * 0.35) +
+        ")";
     world.draw(view, light);
     Sky.draw(view, light, canvas.width, canvas.height);
     if (delta < 150) {

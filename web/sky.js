@@ -5,13 +5,21 @@ const Sky = (() => {
     const t = clamp((x - a) / (b - a));
     return t * t * (3 - 2 * t);
   }
-  function light(hour) {
+  function light(hour, { clouds, storm, mist = 0 }) {
+    const overcast = Math.max(ramp(0.25, 1, clouds), mist);
     const noon = Math.abs(hour - 12);
     return {
       hour,
+      clouds,
+      overcast,
+      mist,
+      storm: storm ? 1 : 0,
       night: ramp(5.5, 7.6, noon),
-      amber: ramp(4.5, 6.25, noon) * (1 - ramp(6.25, 7.6, noon)),
-      on: ramp(5.7, 6.9, noon),
+      amber:
+        ramp(4.5, 6.25, noon) *
+        (1 - ramp(6.25, 7.6, noon)) *
+        (1 - overcast * 0.91),
+      on: Math.max(ramp(5.7, 6.9, noon), storm ? 0.56 : 0.18 * overcast),
     };
   }
   const canvas = document.getElementById("heavens"),
@@ -78,6 +86,29 @@ const Sky = (() => {
     grad.addColorStop(1, mix([255, 237, 204], [255, 216, 128], [88, 95, 151]));
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
+    if (l.overcast > 0) {
+      const haze = ctx.createLinearGradient(0, horizon - f * 0.7, 0, horizon);
+      haze.addColorStop(
+        0,
+        mix(
+          l.storm ? [47, 55, 76] : [107, 127, 149],
+          [93, 91, 115],
+          [15, 19, 36],
+        ),
+      );
+      haze.addColorStop(
+        1,
+        mix(
+          l.storm ? [130, 146, 163] : [214, 220, 222],
+          [172, 151, 155],
+          [51, 62, 83],
+        ),
+      );
+      ctx.globalAlpha = l.overcast;
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
     function project(az, el) {
       const a = az - v.yaw,
         d = Math.cos(a) * Math.cos(el),
@@ -95,7 +126,7 @@ const Sky = (() => {
       for (const [az, el, r, b] of stars) {
         const p = project(az + 0.24 * Math.sin((l.hour * Math.PI) / 12), el);
         if (!p || p[0] < 0 || p[0] > w || p[1] < 0 || p[1] > h) continue;
-        ctx.globalAlpha = night * b * ramp(0.035, 0.27, el);
+        ctx.globalAlpha = night * b * (1 - l.overcast) * ramp(0.035, 0.27, el);
         ctx.beginPath();
         ctx.arc(p[0], p[1], r * Math.min(1, w / 900 + 0.33), 0, Math.PI * 2);
         ctx.fill();
@@ -113,7 +144,8 @@ const Sky = (() => {
       if (!p) return;
       const [x, y, s] = p,
         r = s * (moon ? 0.035 : 0.048);
-      ctx.globalAlpha = ramp(-0.1, 0.05, el) * (moon ? night : 1 - night);
+      ctx.globalAlpha =
+        ramp(-0.1, 0.05, el) * (1 - l.overcast) * (moon ? night : 1 - night);
       const halo = ctx.createRadialGradient(x, y, 0, x, y, r * 6.7);
       halo.addColorStop(0, moon ? "#d5eaffb8" : "#fff7bf");
       halo.addColorStop(0.28, moon ? "#9ac4ff46" : "#ffca756e");
@@ -141,8 +173,11 @@ const Sky = (() => {
     body(false);
     body(true);
     ctx.fillStyle = mix([255, 246, 223], [255, 180, 147], [67, 80, 139]);
-    ctx.globalAlpha = 0.71 - 0.5 * night;
-    for (const [az, el, size] of clouds) {
+    ctx.globalAlpha = (0.71 - 0.5 * night) * (1 - l.overcast * 0.89);
+    for (const [az, el, size] of clouds.slice(
+      0,
+      Math.round(clouds.length * Math.min(1, l.clouds * 2)),
+    )) {
       const p = project(az, el);
       if (!p) continue;
       const [x, y, s] = p,

@@ -1,0 +1,137 @@
+const assert = require("node:assert/strict");
+const handler = require("../api/weather.js");
+const { test } = require("node:test");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const now = Date.now();
+const report = (rawOb) => [
+  {
+    icaoId: "KBCB",
+    obsTime: now / 1000,
+    rawOb,
+    temp: 0,
+    wspd: 10,
+    wdir: 320,
+    visib: "10+",
+  },
+];
+async function check(responses) {
+  const original = global.fetch;
+  const res = {
+    setHeader() {},
+    status(n) {
+      this.code = n;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+    },
+  };
+  try {
+    global.fetch = async (url) => {
+      assert.match(url, /KBCB/);
+      const data = responses.shift();
+      if (!data) throw Error("Offline");
+      return { ok: true, json: async () => data };
+    };
+    await handler({}, res);
+    return res;
+  } finally {
+    global.fetch = original;
+  }
+}
+test("KBCB weather, units and METAR codes", async () => {
+  for (const [raw, kind] of [
+    ["CLR RMK RA", "Clear"],
+    ["10SM SCT075", "Partly cloudy"],
+    ["BKN045", "Mostly cloudy"],
+    ["OVC100", "Overcast"],
+    ["-RA BR OVC010", "Rain"],
+    ["-FZRA OVC", "Freezing rain"],
+    ["+TSRA BKN040CB", "Thunderstorm"],
+    ["1/4SM FG VV001", "Fog"],
+    ["-SN OVC010", "Snow"],
+    ["RASN", "Wintry mix"],
+  ]) {
+    const { code, body } = await check([report(raw)]);
+    assert.equal(code, 200);
+    assert.equal(body.kind, kind, raw);
+    assert.equal(body.degrees, 32);
+    assert.equal(body.wind, 12);
+    if (kind === "Thunderstorm")
+      assert.ok(body.rain && body.storm && body.intensity === 1);
+    if (kind === "Wintry mix") assert.ok(body.snow && body.rain);
+  }
+});
+test("reject stale or mismatched data, try NWS, then fail safely", async () => {
+  const stale = report("CLR");
+  stale[0].obsTime -= 7200;
+  const nws = {
+    properties: {
+      stationId: "KBCB",
+      timestamp: new Date(now).toISOString(),
+      rawMessage: "KBCB 171735Z AUTO -SN OVC010",
+      windSpeed: { value: 16 },
+      visibility: { value: 800 },
+    },
+  };
+  const fallback = await check([stale, nws]);
+  assert.equal(fallback.body.kind, "Snow");
+  assert.equal(fallback.body.wind, 10);
+  assert.ok(fallback.body.mist > 0.85);
+  assert.equal(fallback.body.degrees, null);
+  nws.properties.stationId = "KJFK";
+  assert.equal((await check([stale, nws])).code, 503);
+  assert.equal((await check([])).code, 503);
+});
+test("manual previews work offline and switching to live clears particles", () => {
+  const nodes = {};
+  let strokes = 0,
+    flakes = 0;
+  const ctx = {
+    clearRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    fill() {
+      flakes++;
+    },
+    stroke() {
+      strokes++;
+    },
+  };
+  const getElementById = (id) =>
+    (nodes[id] ??= {
+      getContext() {
+        return ctx;
+      },
+    });
+  const weather = vm.runInNewContext(
+    fs.readFileSync("web/weather.js", "utf8") + "\ncampusWeather(()=>{})",
+    {
+      innerWidth: 1200,
+      innerHeight: 800,
+      document: { getElementById, addEventListener() {} },
+      window: { files: {}, addEventListener() {} },
+      setInterval() {},
+    },
+  );
+  weather.enable(true);
+  assert.equal(nodes.weatherName.textContent, "Weather unavailable");
+  nodes.conditions.value = "Rain";
+  nodes.conditions.onchange();
+  assert.ok(weather.current.rain && !nodes.precipitation.hidden);
+  weather.draw(100, 0, false);
+  assert.ok(strokes > 0 && flakes === 0);
+  nodes.conditions.value = "Snow";
+  nodes.conditions.onchange();
+  weather.draw(200, 0, true);
+  assert.ok(flakes > 0);
+  const still = flakes;
+  weather.draw(400, 0, true);
+  assert.equal(flakes, still);
+  nodes.conditions.value = "";
+  nodes.conditions.onchange();
+  assert.ok(nodes.precipitation.hidden);
+});

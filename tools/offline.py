@@ -42,6 +42,11 @@ html = html.replace(
     + (d / "world.js").read_text()
     + "</script>",
 )
+for script in ("progress.js", "weather.js"):
+    html = html.replace(
+        f'<script src="{script}"></script>',
+        "<script>" + (d / script).read_text() + "</script>",
+    )
 html = html.replace(
     '<script src="game.js"></script>', "<script>" + js + "</script>"
 ).replace("leaf.svg", url("leaf.svg", "image/svg+xml"))

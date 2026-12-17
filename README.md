@@ -8,6 +8,12 @@ Cross the Drillfield on an autumn afternoon, climb the steps to D2, or take a ni
 
 This is an independent, stylized model of Virginia Tech in Blacksburg, Virginia. It is unaffiliated with the university. Buildings, paths and distances are approximate.
 
+## Live weather and saved walks
+
+Tap the clock or press **T** to see the weather and observation time at [Virginia Tech Airport (KBCB)](https://forecast.weather.gov/data/obhistory/KBCB.html). The tour checks every five minutes. Cloud cover changes the light, low visibility softens distant scenery, and wind carries rain and snow across the view. Pick a weather preview or choose **Live** to follow the station again. The time and weather controls work independently.
+
+The tour stores discovered landmarks, your position, viewing direction and guidance target in this browser’s `localStorage`. Choose **Continue walk** after a reload. **Pause → Start over** asks before clearing progress. Time and weather return to live mode on each visit. Your walk stays on this device. The tour works without storage if your browser blocks it.
+
 ## Explore
 
 Open the campus map, pick a stop and choose **Guide me** for directions or **Go nearby** to jump close to the landmark.
@@ -26,19 +32,21 @@ The ten stops are the April 16 Memorial, Burruss Hall, War Memorial Pylons, Newm
 
 ## Run locally
 
-The `web/` folder is ready to serve. You only need Python 3 and a modern browser.
+For live weather, run the local server with Node.js 22 or newer. No API key or package installation is needed.
 
 ```sh
 git clone https://github.com/chenyuan99/virginia-tech-virtual-campus-tour.git
 cd virginia-tech-virtual-campus-tour
-python3 -m http.server 4397 --bind 127.0.0.1 --directory web
+npm start
 ```
 
-Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `python3 tools/offline.py` and open the resulting `Virtual Campus Tour.html` directly. To host your own copy, serve `web/` as a static site. Keep the two `.bin` files intact because the client unpacks them.
+Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `python3 tools/offline.py` and open the resulting `Virtual Campus Tour.html` directly. A static host can serve `web/` on its own. Offline and static copies have weather previews and a default sky. Keep the two `.bin` files intact because the client unpacks them.
+
+[The weather endpoint](api/weather.js) reads a fixed station from the [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) and falls back to the [National Weather Service](https://api.weather.gov/stations/KBCB/observations/latest). It never requests the player’s location. Reports older than 90 minutes are ignored. The walk remains playable during outages.
 
 ### Deploy with Vercel
 
-Push to `main` to update the [live tour](https://virginia-tech-virtual-campus-tour.vercel.app/). Vercel serves the checked-in `web/` directory directly. Include regenerated assets in the same commit as changes to their sources. The GitHub Actions checks run separately.
+Push to `main` to update the [live tour](https://virginia-tech-virtual-campus-tour.vercel.app/). Vercel serves the checked-in `web/` directory and runs `api/weather.js` as a serverless function. Include regenerated assets in the same commit as changes to their sources. The GitHub Actions checks run separately.
 
 For a fork, import the repository into Vercel with the repository root as the project root. [vercel.json](vercel.json) selects the static output and skips the install and build steps.
 
