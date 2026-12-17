@@ -1,4 +1,5 @@
 import numpy as np, json, math, gzip, struct
+from season_shadows import save_shadows
 from PIL import Image, ImageDraw, ImageFilter
 from mesh import meshes
 
@@ -6,8 +7,11 @@ geo = meshes()
 out = "north/"
 verts = []
 ids = []
+seasons = []
 sh = Image.new("L", (4096, 2688))
 d = ImageDraw.Draw(sh)
+bare = Image.new("L", sh.size)
+winter = ImageDraw.Draw(bare)
 
 
 def xy(p):
@@ -22,6 +26,25 @@ for pos, col, mat, kind in geo:
     n = np.cross(pos[:, 1] - pos[:, 0], pos[:, 2] - pos[:, 0])
     area = np.linalg.norm(n, axis=1)
     n /= np.maximum(1e-9, area[:, None])
+    # One byte of material and one of baked light per triangle. Match the
+    # exact spatial and LOD sort order of the original mesh.
+    tag = np.zeros((len(mat), 2), dtype="u1")
+    for name in np.unique(mat):
+        base_name = name.split(".")[0]
+        code = {
+            "Kentucky bluegrass": 1,
+            "Newly cut": 2,
+            "Ground cover": 3,
+            "Leaf litter": 5,
+        }.get(base_name, 0)
+        if base_name.startswith("Autumn • "):
+            code = 10 + int(base_name.split()[-1])
+        if base_name.startswith("Shrub "):
+            code = 4
+        if base_name.startswith("Evergreen "):
+            code = 6
+        if code:
+            tag[mat == name, 0] = code
     if kind == 1:
         pos[:, :, 2] = 0.12
         n[:] = [0, 0, 1]
@@ -29,8 +52,10 @@ for pos, col, mat, kind in geo:
         s = pos[:, :, :2] + pos[:, :, 2:] * np.array([0.92, 0.65])[None, None, :]
         s[:, :, 0] = (s[:, :, 0] + 320) * 6.4
         s[:, :, 1] = (210 - s[:, :, 1]) * 6.4
-        for t in s.reshape(-1, 6).astype("i").tolist():
+        for t, code in zip(s.reshape(-1, 6).astype("i").tolist(), tag[:, 0].tolist()):
             d.polygon(t, fill=195)
+            if code < 10 and code != 5:
+                winter.polygon(t, fill=195)
     sun = np.maximum(0, n @ [-0.62, -0.43, 0.655])
     energy = (0.82 + 0.18 * n[:, 2, None]) * [0.47, 0.53, 0.66] + sun[:, None] * [
         1.06,
@@ -48,6 +73,8 @@ for pos, col, mat, kind in geo:
         c *= 0.86 + 0.14 * np.minimum(
             1, np.maximum(0, pos.mean(axis=1)[:, 2, None] / 3)
         )
+    leaves = tag[:, 0] >= 4
+    tag[leaves, 1] = np.uint8(np.clip(energy[leaves, 1] ** (1 / 2.2) * 192, 0, 255))
     c = np.uint8(np.clip(c, 0, 255))
     # little endian record xyz * 64 (distant ridge scaled), baked RGB
     mid = pos.mean(axis=1)
@@ -67,7 +94,7 @@ for pos, col, mat, kind in geo:
             # small trim and minor fixtures where they are subpixel.
             broad = (area[ind] > 0.45) | (mat[ind] == "Oak bark")
             medium = (area[ind] > 0.09) | broad
-            tiles[cellid].append((v, rgb, broad, medium))
+            tiles[cellid].append((v, rgb, broad, medium, tag[ind]))
             continue
         lo = v.min(axis=(0, 1))
         hi = v.max(axis=(0, 1))
@@ -80,8 +107,9 @@ for pos, col, mat, kind in geo:
             .view("u1")
         )
         verts.append(np.concatenate([q, c[ind]], axis=1))
+        seasons.append(tag[ind])
 for items in tiles.values():
-    v, rgb, broad, medium = [np.concatenate(m) for m in zip(*items)]
+    v, rgb, broad, medium, tag = [np.concatenate(m) for m in zip(*items)]
     lo = v.min(axis=(0, 1))
     hi = v.max(axis=(0, 1))
     ctr = (lo + hi) * 0.5
@@ -99,6 +127,7 @@ for items in tiles.values():
     )
     q = np.rint(v[order] * 64).astype("<i2").reshape(len(v), 9).view("u1")
     verts.append(np.concatenate([q, rgb[order]], axis=1))
+    seasons.append(tag[order])
 b = json.dumps(ids, separators=(",", ":")).encode()
 with gzip.open(out + "campus.bin", "wb", compresslevel=8) as f:
     f.write(struct.pack("<I", len(b)))
@@ -106,7 +135,9 @@ with gzip.open(out + "campus.bin", "wb", compresslevel=8) as f:
     for v in verts:
         f.write(v.tobytes())
 sh = sh.filter(ImageFilter.GaussianBlur(0.95))
-sh.save(out + "shade.png", optimize=True)
+np.concatenate(seasons).tofile(out + "seasons.raw")
+bare = bare.filter(ImageFilter.GaussianBlur(0.95))
+save_shadows(sh, bare, out + "shade.png")
 l = json.load(open("layout.json"))
 trees = [[x, y, w * 0.09] for x, y, w in l["trees"]]
 for side in [-1, 1]:

@@ -138,7 +138,7 @@ const World = (() => {
       gl.FRAGMENT_SHADER,
       `precision highp float;
  varying vec3 color;varying vec3 point;varying float depth;varying float power;
- uniform sampler2D shade,pools,southShade;uniform vec3 timeLight,weatherLight;uniform float layer;
+ uniform sampler2D shade,pools,southShade;uniform vec3 timeLight,weatherLight;uniform float leafLoss;uniform float layer;
  float hash(vec2 q){ vec3 p=fract(vec3(q.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z); }
  void main(){
   vec3 c=color;
@@ -147,8 +147,9 @@ const World = (() => {
   float pool=0.;
   if(layer==1.||layer==4.){
     vec2 uvSouth=vec2(point.x+1024.,-point.y-210.)/vec2(1536.,1024.);
-    float sh=texture2D(shade,vec2(.5+point.x/640.,.5-point.y/420.)).r;
-    if(layer==4.)sh=point.y> -210.?0.:texture2D(southShade,uvSouth).r;
+    vec2 shadows=texture2D(shade,vec2(.5+point.x/640.,.5-point.y/420.)).rg;
+    if(layer==4.)shadows=point.y> -210.?vec2(0.):texture2D(southShade,uvSouth).rg;
+    float sh=mix(shadows.r,shadows.g,leafLoss);
     c*=1.-sh*vec3(.48,.42,.26)*(1.-.91*night)*(1.-.85*overcast);
     vec2 uv=layer==4.?vec2(uvSouth.x,(1008.+uvSouth.y*1024.)/2032.):vec2(.5+point.x/640.,(210.-point.y)*2.4/2032.);
     pool=texture2D(pools,uv).r;
@@ -198,13 +199,14 @@ const World = (() => {
     const u = (k) => gl.getUniformLocation(program, k),
       timeLight = u("timeLight"),
       weatherLight = u("weatherLight"),
+      leafLoss = u("leafLoss"),
       eye = u("eye"),
       rot = u("rot"),
       focal = u("focal"),
       kind = u("layer");
     const geometry = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
-    gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.byteLength, gl.DYNAMIC_DRAW);
     function meshAttributes() {
       gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
       for (const [key, offset, fmt, norm] of [
@@ -308,7 +310,12 @@ const World = (() => {
       new Float32Array(lights.lamps.flat()),
       gl.STATIC_DRAW,
     );
-    return (view, light) => {
+    return (view, light, changed) => {
+      if (changed) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh);
+        gl.uniform1f(leafLoss, light.season.leafLoss);
+      }
       const { width: w, height: h } = canvas,
         p = projection(view, w, h);
       gl.uniform3f(weatherLight, light.overcast, light.mist, light.storm);
@@ -354,10 +361,11 @@ const World = (() => {
     img.src = window.files?.["shade.png"] || "shade.png";
     const south = new Image();
     south.src = window.files?.["south.png"] || "south.png";
-    const [buffer, walls, raw] = await Promise.all([
+    const [buffer, walls, raw, metadata] = await Promise.all([
       read("campus.bin"),
       read("walls.json", "json"),
       read("lights.bin"),
+      read("seasons.bin"),
       img.decode(),
       south.decode(),
     ]);
@@ -419,9 +427,25 @@ const World = (() => {
           antialias: true,
           preserveDrawingBuffer: true,
         });
-    const draw = gl
+    const render = gl
       ? gpu(canvas, gl, mesh, bins, img, south, lights)
       : software(canvas, asm, base, mesh, bins, lights);
+    const tags = new Uint8Array(metadata);
+    let seasonKey;
+    function draw(view, light) {
+      const changed = seasonKey !== light.season.key;
+      if (changed) {
+        // The WASM framebuffer can grow and invalidate previous memory views.
+        Seasons.paint(
+          new Uint8Array(asm.memory.buffer, base, first * 10),
+          packed,
+          tags,
+          light.season,
+        );
+        seasonKey = light.season.key;
+      }
+      render(view, light, changed);
+    }
     // Register colliders in spatial buckets, keeping movement work local.
     const buckets = new Map();
     function register(lo, hi, fn) {

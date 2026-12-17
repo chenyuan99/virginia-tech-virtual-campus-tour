@@ -12,9 +12,8 @@ html = (d / "index.html").read_text()
 css = (d / "style.css").read_text()
 for font in d.glob("*.woff2"):
     css = css.replace(font.name, url(font.name, "font/woff2"))
-hero = url("hero.webp", "image/webp")
-html = html.replace('<link rel="preload" as="image" href="hero.webp">', "")
-css = css.replace("hero.webp", hero)
+for cover in ("hero.webp", "spring.webp", "summer.webp", "winter.webp"):
+    css = css.replace(cover, url(cover, "image/webp"))
 html = html.replace(
     '<link rel="stylesheet" href="style.css">', "<style>" + css + "</style>"
 ).replace("map.webp", url("map.webp", "image/webp"))
@@ -24,6 +23,7 @@ obj = {
     for k, m in [
         ("campus.bin", "application/octet-stream"),
         ("lights.bin", "application/octet-stream"),
+        ("seasons.bin", "application/octet-stream"),
         ("shade.png", "image/png"),
         ("south.png", "image/png"),
         ("walls.json", "application/json"),
@@ -42,7 +42,7 @@ html = html.replace(
     + (d / "world.js").read_text()
     + "</script>",
 )
-for script in ("progress.js", "weather.js"):
+for script in ("seasons.js", "progress.js", "weather.js"):
     html = html.replace(
         f'<script src="{script}"></script>',
         "<script>" + (d / script).read_text() + "</script>",

@@ -2,17 +2,23 @@
 
 [**Start walking →**](https://virginia-tech-virtual-campus-tour.vercel.app/)
 
-Cross the Drillfield on an autumn afternoon, climb the steps to D2, or take a night walk to Lane Stadium. The clock and lighting follow local time in Blacksburg, Virginia (Eastern time, including daylight saving). Your device supplies the time, even offline. Tap the clock to hold a moment or preview a different hour. **Night walk** starts at 10 PM. Select **Back to live** to return to the current campus time.
+Cross the Drillfield through four seasons, climb the steps to D2, or take a night walk to Lane Stadium. The clock and lighting follow local time in Blacksburg, Virginia (Eastern time, including daylight saving). Your device supplies the time, even offline. Tap the clock to hold a moment or preview a different hour. **Night walk** starts at 10 PM. Select **Back to live** to return to the current campus time.
 
 ![Autumn trees framing Burruss Hall across the Drillfield](web/hero.webp)
 
 This is an independent, stylized model of Virginia Tech in Blacksburg, Virginia. It is unaffiliated with the university. Buildings, paths and distances are approximate.
 
-## Live weather and saved walks
+## The campus through the year
+
+The tour follows the calendar in Blacksburg. Spring starts March 1, summer June 1, autumn September 1 and winter December 1. Trees leaf out and shed their canopies at different times. Spring brings blossoms, the summer lawns turn deep green, and leaves turn amber and crimson in autumn. In winter the lawns go dormant, the evergreens keep their needles and bare branches cast narrower shadows.
+
+Open the clock with **T** and use the season menu to preview any season. Choose **Live** to follow today’s date. The season, clock and weather controls are independent. Snow whitens the grass and shrubs while it is falling. The tour uses an illustrated growth cycle and does not track accumulated snow or the bloom dates of individual trees.
+
+### Live weather and saved walks
 
 Tap the clock or press **T** to see the weather and observation time at [Virginia Tech Airport (KBCB)](https://forecast.weather.gov/data/obhistory/KBCB.html). The tour checks every five minutes. Cloud cover changes the light, low visibility softens distant scenery, and wind carries rain and snow across the view. Pick a weather preview or choose **Live** to follow the station again. The time and weather controls work independently.
 
-The tour stores discovered landmarks, your position, viewing direction and guidance target in this browser’s `localStorage`. Choose **Continue walk** after a reload. **Pause → Start over** asks before clearing progress. Time and weather return to live mode on each visit. Your walk stays on this device. The tour works without storage if your browser blocks it.
+The tour stores discovered landmarks, your position, viewing direction and guidance target in this browser’s `localStorage`. Choose **Continue walk** after a reload. **Pause → Start over** asks before clearing progress. Time, season and weather return to live mode on each visit. Your walk stays on this device. The tour works without storage if your browser blocks it.
 
 ## Explore
 
@@ -40,7 +46,7 @@ cd virginia-tech-virtual-campus-tour
 npm start
 ```
 
-Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `python3 tools/offline.py` and open the resulting `Virtual Campus Tour.html` directly. A static host can serve `web/` on its own. Offline and static copies have weather previews and a default sky. Keep the two `.bin` files intact because the client unpacks them.
+Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `python3 tools/offline.py` and open the resulting `Virtual Campus Tour.html` directly. A static host can serve `web/` on its own. Offline and static copies have weather previews and a default sky. Keep the three `.bin` files together because the client unpacks them.
 
 [The weather endpoint](api/weather.js) reads a fixed station from the [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) and falls back to the [National Weather Service](https://api.weather.gov/stations/KBCB/observations/latest). It never requests the player’s location. Reports older than 90 minutes are ignored. The walk remains playable during outages.
 
@@ -53,6 +59,7 @@ For a fork, import the repository into Vercel with the repository root as the pr
 ## Change the tour
 
 - [game.js](web/game.js) defines stops, arrival distances, movement, touch controls and the map. [sky.js](web/sky.js) handles the sky and time of day.
+- [seasons.js](web/seasons.js) sets the calendar and palettes. The exporter stores a material code and brightness for each triangle in `seasons.bin`, ordered like `campus.bin`. Both renderers update the same vertex data. The shadow textures carry separate leaf-on and leaf-off masks in red and green.
 - [world.js](web/world.js) loads geometry, draws the scene with WebGL and handles collisions. [raster.ts](tools/raster.ts) compiles to WebAssembly for mesh decoding and software rendering.
 - [scene.py](tools/scene.py) and [shapes.py](tools/shapes.py) build the Drillfield in Blender. [south.py](tools/south.py) adds South Campus and the athletics district to the exported geometry.
 
@@ -72,6 +79,7 @@ python tools/rebuild.py
 Open `generated/Drillfield.blend` to edit the scene or `generated/campus-web.blend` to inspect the export model. Save manual edits outside `generated/` because the next run replaces these files. South Campus is added after the Blender export.
 
 - `python tools/rebuild.py --publish` rebuilds and copies geometry, maps, lighting and collision data into your local `web/` folder. Run `npm test` afterwards.
+- `python tools/rebuild.py --render-seasons` renders the spring, summer and winter title scenes in `generated/`. Add `--publish` to update the WebP files along with the other web assets.
 - `python tools/rebuild.py --render-cover` also renders `generated/hero.png` with Cycles. Convert it to WebP to replace `web/hero.webp` if desired. The northern map artwork is supplied in `tools/data/north.webp`.
 
 ## Contributing

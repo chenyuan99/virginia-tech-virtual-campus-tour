@@ -48,7 +48,9 @@ if (saved) {
 const visited = saved?.visited ?? new Set(),
   keys = new Set(),
   cl = (n, l, h) => Math.max(l, Math.min(h, n));
+let season;
 const weather = campusWeather((preview) => {
+  refreshSeason();
   dirty = true;
   if (!playing) return;
   syncClock();
@@ -58,6 +60,25 @@ const weather = campusWeather((preview) => {
     weather.draw(performance.now(), view.yaw, softMotion);
     paintScene();
   }
+});
+function refreshSeason() {
+  const mode = $("seasonMode").value;
+  const next = Seasons.at(Date.now(), mode, weather.current.snow);
+  if (!season || next.key !== season.key) dirty = true;
+  season = next;
+  document.body.dataset.season = season.name;
+  $("seasonName").textContent = season.name + (mode ? " preview" : "");
+}
+$("seasonMode").onchange = () => {
+  refreshSeason();
+  if (playing) paintScene();
+};
+$("seasonMode").value = "";
+refreshSeason();
+// The date stays live even with the time slider held at a specific hour.
+setInterval(refreshSeason, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshSeason();
 });
 const softMotion = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const mobile = matchMedia("(pointer:coarse),(max-width:700px)");
@@ -389,6 +410,7 @@ $("startOver").onclick = () => {
 $("exit").onclick = () => {
   saveWalk();
   playing = false;
+  $("seasonMode").value = "";
   weather.enable(false);
   panel.close();
   clearInput();
@@ -529,7 +551,11 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-  if (e.target === $("conditions") && e.code !== "Escape") return;
+  if (
+    (e.target === $("conditions") || e.target === $("seasonMode")) &&
+    e.code !== "Escape"
+  )
+    return;
   if (playing && !panel.open && e.code === "KeyT") {
     toggleTime($("timePanel").hidden);
     return;
@@ -616,6 +642,7 @@ let slow = 0,
   sampleMs = 0;
 function paintScene() {
   const light = Sky.light(minutes / 60, weather.current);
+  light.season = season;
   if (!world.gl) canvas.style.opacity = String(1 - light.mist * 0.43);
   if (!world.gl)
     canvas.style.filter =

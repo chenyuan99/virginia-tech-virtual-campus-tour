@@ -136,7 +136,30 @@ svg {
   top: 43%;
 }
 #picture {
-  background: center center/cover no-repeat url(hero.webp);
+  background: center center/cover no-repeat;
+}
+body[data-season="Autumn"] #picture {
+  background-image: url(hero.webp);
+}
+body[data-season="Spring"] #picture {
+  background-image: url(spring.webp);
+}
+body[data-season="Summer"] #picture {
+  background-image: url(summer.webp);
+}
+body[data-season="Winter"] #picture {
+  background-image: url(winter.webp);
+}
+body:is([data-season="Winter"], [data-season="Summer"]) #leaves {
+  display: none;
+}
+body[data-season="Winter"] #sky {
+  background: linear-gradient(#72a7ce, #e3eff6 60%, #c6b790);
+}
+body[data-season="Spring"] #leaves img {
+  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 52'%3E%3Cpath fill='%23ffe3eb' d='M9 8Q33 3 39 30Q30 49 10 37Q1 25 9 8'/%3E%3C/svg%3E");
+  scale: 0.55;
+  filter: none !important;
 }
 #shade {
   background:
@@ -1157,7 +1180,8 @@ dialog:has(#map:not([hidden])) {
   overflow-y: auto;
   touch-action: pan-y;
 }
-#weatherRow {
+#weatherRow,
+#seasonRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1166,7 +1190,8 @@ dialog:has(#map:not([hidden])) {
   padding-top: 12px;
   margin-top: 14px;
 }
-#conditions {
+#conditions,
+#seasonMode {
   font: inherit;
   color: #ffdc86;
   background: #502835;

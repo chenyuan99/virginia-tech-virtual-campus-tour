@@ -17,6 +17,11 @@ parser.add_argument(
 parser.add_argument(
     "--render-cover", action="store_true", help="also render a new hero.png with Cycles"
 )
+parser.add_argument(
+    "--render-seasons",
+    action="store_true",
+    help="also render seasonal WebP title screens",
+)
 args = parser.parse_args()
 
 
@@ -52,13 +57,24 @@ blender("scene.py")
 blender(
     "cover.py",
     "Drillfield.blend",
-    flags=["--render-cover"] if args.render_cover else [],
+    flags=[
+        flag
+        for flag, enabled in [
+            ("--render-cover", args.render_cover),
+            ("--render-seasons", args.render_seasons),
+        ]
+        if enabled
+    ],
 )
+if args.publish and args.render_seasons:
+    for name in ("spring.webp", "summer.webp", "winter.webp"):
+        shutil.copyfile(work / name, root / "web" / name)
 blender("export_web.py", "campus-web.blend")
 for script in ["pack.py", "bake-lights.py", "south.py"]:
     run(sys.executable, tools / script)
 for name in [
     "campus.bin",
+    "seasons.bin",
     "walls.json",
     "lights.bin",
     "map.webp",

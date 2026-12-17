@@ -13,10 +13,12 @@ from shapely import (
     constrained_delaunay_triangles,
     union_all,
 )
+from season_shadows import save_shadows
 from PIL import Image, ImageDraw, ImageFilter
 from fontTools.ttLib import TTFont
 from fontTools.pens.basePen import BasePen
 from southdata import ws
+from branches import crown
 
 base = Path("north")
 out = Path("combined")
@@ -63,10 +65,13 @@ def rgb(col, k):
     )
 
 
-def face(pts, col, e=0, k=1, g=False):
+def face(pts, col, e=0, k=1, g=False, season=0):
     v = [pt(*p) for p in pts]
+    if g and col == "91a450":
+        season = 3
+    tag = (season, round(k * 192) if season >= 10 else 0)
     for j in range(2, len(v)):
-        (ground if g else mesh).append(((v[0], v[j - 1], v[j]), rgb(col, k), e))
+        (ground if g else mesh).append(((v[0], v[j - 1], v[j]), rgb(col, k), e, tag))
 
 
 def slab(x, y, z, w, d, col, e=0, g=False):
@@ -856,6 +861,8 @@ def tree(x, y):
     width = random.uniform(3.2, 6.7)
     h = width * random.uniform(1.6, 2.45)
     cube(x, y, 0, 0.58, 0.58, h, "6b4437")
+    for twig in crown(x, y, h, width):
+        face(twig, "604138")
     walls["trunks"].append([round(x, 2), round(y, 2), 0.6])
     col = random.choice(
         [
@@ -889,6 +896,7 @@ def tree(x, y):
                     col,
                     0,
                     random.uniform(0.52, 0.85) + 0.088 * i,
+                    season=10 + int(col, 16) % 12,
                 )
         prev = ring
 
@@ -960,7 +968,8 @@ lights["height"] += 1024
 
 
 def pack(data, k):
-    p, col, e = zip(*data)
+    p, col, e, tag = zip(*data)
+    tag = np.uint8(tag)
     p = np.array(p)
     col = np.uint8(col)
     e = np.uint8(e)
@@ -969,7 +978,14 @@ def pack(data, k):
     q = coord.astype("<i2").reshape(-1, 9).view("u1")
     b = np.concatenate((q, col), axis=1)
     if k == 4:
-        return [[len(p), -340, -650, 0, 860, k]], b.tobytes(), e.tobytes(), p, col
+        return (
+            [[len(p), -340, -650, 0, 860, k]],
+            b.tobytes(),
+            e.tobytes(),
+            p,
+            col,
+            tag.tobytes(),
+        )
     size = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
     rank = np.where((size > 0.65) | (e >= 130), 0, np.where(size > 0.085, 1, 2))
     xy = np.floor(p.mean(1)[:, :2] / 42).astype(int)
@@ -991,13 +1007,18 @@ def pack(data, k):
                 int((rank[group] <= 1).sum()),
             ]
         )
-    return tab, b[order].tobytes(), e[order].tobytes(), p, col
+    return tab, b[order].tobytes(), e[order].tobytes(), p, col, tag[order].tobytes()
 
 
-ge, gb, gl, gp, gc = pack(ground, 4)
-me, mb, ml, mp, mc = pack(mesh, 3)
+ge, gb, gl, gp, gc, gt = pack(ground, 4)
+me, mb, ml, mp, mc, mt = pack(mesh, 3)
 idx = next(i for i, r in enumerate(entries) if r[5] != 1)
 off = sum(r[0] for r in entries[:idx])
+north = (base / "seasons.raw").read_bytes()
+assert len(north) == 2 * n
+(out / "seasons.bin").write_bytes(
+    gzip.compress(north[: 2 * off] + gt + north[2 * off :] + mt, mtime=0)
+)
 write(
     "campus.bin",
     entries[:idx] + ge + entries[idx:] + me,
@@ -1038,7 +1059,11 @@ def paint(img, polys, colors):
 shadow = (mp[:, :, :2] + mp[:, :, 2:] * [0.92, 0.65] + [1024, 210]) * [2, -2]
 paint(shade, shadow, [185] * len(mp))
 shade = shade.filter(ImageFilter.GaussianBlur(1.25))
-shade.save(out / "south.png", optimize=True)
+bare = Image.new("L", shade.size)
+winter = shadow[[item[3][0] < 10 for item in mesh]]
+paint(bare, winter, [185] * len(winter))
+bare = bare.filter(ImageFilter.GaussianBlur(1.25))
+save_shadows(shade, bare, out / "south.png")
 # The campus map uses the same scale across the adjoining districts.
 plan = Image.new("RGB", (2700, 2700), "#abb86c")
 

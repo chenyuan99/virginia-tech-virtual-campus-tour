@@ -18,7 +18,10 @@ for o in bpy.context.scene.objects:
     fields = o.users_collection[0].name.startswith("02 ")
     ground = 1 if fields else 2 if o.name == "The Blue Ridge" else 0
     print(o.name, len(p))
-    geo.append((p, colors[m], names[m], ground))
+    materials = names[m]
+    if o.name == "Fallen leaves":
+        materials = np.full(len(m), "Leaf litter")
+    geo.append((p, colors[m], materials, ground))
 np.savez(
     "webmesh.npz",
     **{

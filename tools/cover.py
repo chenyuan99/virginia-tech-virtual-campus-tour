@@ -46,7 +46,7 @@ for i in [-1, 1]:
             X = x + cos(u) * S * rnd(0.32, 0.79)
             Y = y + sin(u) * S * rnd(0.25, 0.8)
             Z = h + rnd(-2.5, 3)
-            branch((x, y, h * 0.32), (X, Y, Z), 0.038 * S, bark)
+            branch((x, y, h * 0.32), (X, Y, Z), 0.038 * S, bark, detailed=True)
             for k in range(6):
                 b = k * 1.047
                 w = rnd(0.17, 0.34) * S
@@ -72,7 +72,7 @@ for i in [-1, 1]:
             z * 1.6,
             z * 1.4,
             z,
-            pick([woods[8], woods[6], woods[9], woods[10]]),
+            pick([shrubs[1], shrubs[0], shrubs[2], shrubs[3]]),
             1,
         )
 flush("Autumn oaks")
@@ -115,6 +115,7 @@ for side in (-1, 1):
             box(X + k * 0.404, y - 0.12, 5.89, 0.39, 0.04, 0.085, ivory)
         box(X, y - 0.1, 4.52, 0.6, 0.06, 0.034, brass)
 flush("Lanterns")
+# The web ground is packed at 0.125 m. Keep the leaf tops above the lawn.
 for j in range(1800):
     x = rnd(-19, 15)
     y = rnd(14, 46)
@@ -122,9 +123,9 @@ for j in range(1800):
     if abs(x + 2) < 5 and r.random() < 0.7:
         continue
     prism(
-        rect(x, y, w * 1.8, w, rnd(0, pi)), 0.087, 0.028, woods[pick([0, 1, 2, 3, 4])]
+        rect(x, y, w * 1.8, w, rnd(0, pi)), 0.125, 0.025, woods[pick([0, 1, 2, 3, 4])]
     )
-flush("Fallen leaves")
+fallen = flush("Fallen leaves")
 # Preserve the project without overwriting the original.
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("campus-web.blend"))
@@ -146,3 +147,73 @@ sc.render.filepath = os.path.abspath("hero.png")
 sc.view_settings.exposure = 0.42
 if "--render-cover" in sys.argv:
     bpy.ops.render.render(write_still=True)
+
+if "--render-seasons" in sys.argv:
+    # Re-render the same opening camera. Only change the planting materials.
+    sc.render.image_settings.file_format = "WEBP"
+    sc.render.image_settings.quality = 87
+    sc.render.resolution_percentage = 80
+    sc.cycles.samples = 6
+    for season, palette, grass_colors in [
+        (
+            "spring",
+            [
+                "f7c4cc",
+                "89b649",
+                "b5d058",
+                "d4df72",
+                "ffead8",
+                "de889d",
+                "77ad4a",
+                "91be54",
+                "468853",
+                "629e55",
+                "538952",
+                "aac954",
+            ],
+            ["669c45", "b1d66c"],
+        ),
+        (
+            "summer",
+            [
+                "48853f",
+                "638e35",
+                "87a940",
+                "538632",
+                "8ead4d",
+                "2e7043",
+                "52843a",
+                "689540",
+                "3f7c4c",
+                "41825a",
+                "417240",
+                "95b64d",
+            ],
+            ["377333", "86b64d"],
+        ),
+        ("winter", None, ["927d61", "d7ca9c"]),
+    ]:
+        fallen.hide_render = season != "spring"
+        for m in bpy.data.materials:
+            if m.name.startswith("Autumn • "):
+                nodes = m.node_tree.nodes
+                if not palette:
+                    m.node_tree.links.new(
+                        nodes.new("ShaderNodeBsdfTransparent").outputs[0],
+                        nodes["Material Output"].inputs[0],
+                    )
+                else:
+                    color = palette[int(m.name.split()[-1].split(".")[0])]
+                    nodes["Principled BSDF"].inputs["Base Color"].default_value = rgb(
+                        color
+                    )
+            if m.name.startswith(("Kentucky bluegrass", "Ground cover", "Newly cut")):
+                ramp = next(
+                    n for n in m.node_tree.nodes if n.type == "VALTORGB"
+                ).color_ramp
+                for stop, color in zip(ramp.elements, grass_colors):
+                    stop.color = rgb(color)
+        if season == "winter":
+            sc.cycles.transparent_max_bounces = 64
+        sc.render.filepath = os.path.abspath(season + ".webp")
+        bpy.ops.render.render(write_still=True)

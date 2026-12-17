@@ -344,7 +344,7 @@ flush("Grand stairs & flags")
 group("05  /  Memorials")
 pole(-2, 105, 0.18, 15.55, 0.1, brick, 72)
 pole(-2, 105, 0.29, 10.5, 0.1, pave, 72)
-ring(-2, 105, 0.34, 14.4, 2.3, 0.33, woods[9], pi, 2 * pi)
+ring(-2, 105, 0.34, 14.4, 2.3, 0.33, shrubs[2], pi, 2 * pi)
 for j in range(32):
     a = pi + (j + 0.5) * pi / 32
     box(
@@ -396,7 +396,7 @@ for j, (x, y, w) in enumerate(data["trees"]):
                 ]
                 + [(x, y, z + h * 0.56)],
                 [(i, (i + 1) % 10, 10) for i in range(10)],
-                woods[9 if k < 2 else 8],
+                fir[0 if k < 2 else 1],
             )
     else:
         blob(x, y, h * 0.75, w * 0.74, w * 0.77, h * 0.36, woods[color], 1, 0.22)
@@ -429,13 +429,15 @@ for side in [-1, 1]:
             w * 1.2,
             w,
             w * 0.95,
-            pick([woods[9], woods[8], woods[10]]),
+            pick([shrubs[2], shrubs[1], shrubs[3]]),
             1,
         )
     for i in range(4):
         x = -2 + side * (14 + i * 8)
         y = 146 + rnd(-3, 2)
         pole(x, y, 0, 0.35, 6, bark)
+        for twig in crown(x, y, 6, 4.5):
+            face(twig, bark)
         blob(x, y, 7, 4.8, 4.4, 5, woods[5 if i % 2 == 0 else 6], 1, 0.17)
     for j in range(170):
         a = rnd(pi, 2 * pi)

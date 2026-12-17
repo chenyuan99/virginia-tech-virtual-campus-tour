@@ -1,3 +1,4 @@
+from branches import shoots, crown
 import bpy, math, random, json, bmesh, os
 from math import sin, cos, pi, sqrt, atan2
 from mathutils import Vector, Matrix
@@ -108,6 +109,11 @@ woods = [
             "aab441",
         ]
     )
+]
+fir = [mat("Evergreen fir", "344f35"), mat("Evergreen tips", "5d7437")]
+shrubs = [
+    mat("Shrub " + str(i), h)
+    for i, h in enumerate(["697c32", "5d7437", "344f35", "53632d"])
 ]
 # Geometry is batched by feature, with individual mesh islands for each detail.
 vs = []
@@ -241,7 +247,9 @@ def blob(x, y, z, w, d, h, m, lev=0, jit=0.12):
     geo(v, f, m)
 
 
-def branch(p, q, w, m):
+def branch(p, q, w, m, detailed=False):
+    for twig in shoots(p, q, w, detailed):
+        face(twig, m)
     a, b = Vector(p), Vector(q)
     s = (b - a).normalized()
     v = s.orthogonal().normalized() * w
