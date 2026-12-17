@@ -36,6 +36,12 @@ python3 -m http.server 4397 --bind 127.0.0.1 --directory web
 
 Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `python3 tools/offline.py` and open the resulting `Virtual Campus Tour.html` directly. To host your own copy, serve `web/` as a static site. Keep the two `.bin` files intact because the client unpacks them.
 
+### Deploy with Vercel
+
+Push to `main` to update the [live tour](https://virginia-tech-virtual-campus-tour.vercel.app/). Vercel serves the checked-in `web/` directory directly. Include regenerated assets in the same commit as changes to their sources. The GitHub Actions checks run separately.
+
+For a fork, import the repository into Vercel with the repository root as the project root. [vercel.json](vercel.json) selects the static output and skips the install and build steps.
+
 ## Change the tour
 
 - [game.js](web/game.js) defines stops, arrival distances, movement, touch controls and the map. [sky.js](web/sky.js) handles the sky and time of day.
