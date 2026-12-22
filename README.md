@@ -60,7 +60,7 @@ The [Worker](worker/rooms.mjs) runs on **Cloudflare Workers Free** with one SQLi
 
 The browser sends changed poses at most four times a second. Server-side rate limiting bounds broadcasts. The Worker uses hibernating sockets and per-socket attachments for membership and last positions. Invitation links provide access, not verified identity. Origin checks restrict browser access but do not prevent a custom client consuming free quota.
 
-For local testing, run `npm start` and, in a second terminal, `cd worker && npx wrangler@4 dev --local --ip 127.0.0.1 --port 8787`. Use **http://127.0.0.1:4397/** in separate browser windows. Verify movement, map markers, meeting a friend, a rejected fifth guest and solo fallback after stopping Wrangler. Deployment uses the `worker/` root and `npx wrangler deploy`. The Worker accepts the production tour origin only, plus loopback in local development. Forks should replace the public hostname in `web/together.js` and the origin in `worker/rooms.mjs` before use.
+For local testing, run `npm start` and, in a second terminal, `cd worker && npx wrangler@4 dev --local --ip 127.0.0.1 --port 8787`. Use **http://127.0.0.1:4397/** in separate browser windows. Verify movement, map markers, meeting a friend, a rejected fifth guest and solo fallback after stopping Wrangler. Deployment uses the `worker/` root and `npx wrangler deploy`. The Worker accepts the production tour and this feature branch’s exact Vercel preview origin, plus loopback in local development. Forks should replace the public hostname in `web/together.js` and the origin in `worker/rooms.mjs` before use.
 
 ## Run locally
 

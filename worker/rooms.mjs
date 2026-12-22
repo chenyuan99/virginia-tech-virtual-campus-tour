@@ -1,14 +1,17 @@
 // Each invitation is a bearer capability. Never use a player-supplied ID,
 // display name, elevation or destination URL.
 const local = "http://127.0.0.1:4397";
-const production = "https://virginia-tech-virtual-campus-tour.vercel.app";
+const tourSites = new Set([
+  "https://virginia-tech-virtual-campus-tour.vercel.app",
+  "https://virginia-tech-virtual-campus-tour-git-feat-wal-eef864-riseworks.vercel.app",
+]);
 
 export default {
   fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
     const dev = url.hostname === "127.0.0.1" && origin === local;
-    if (!dev && (env.FREE_PLAN_CONFIRMED !== "yes" || origin !== production))
+    if (!dev && (env.FREE_PLAN_CONFIRMED !== "yes" || !tourSites.has(origin)))
       return new Response("Rooms disabled", { status: 403 });
     const match = /^\/v1\/(create|join)\/([a-f0-9]{32})\/(maroon|orange)$/.exec(url.pathname);
     if (!match || url.search || request.method !== "GET")
