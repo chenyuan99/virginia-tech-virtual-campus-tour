@@ -424,6 +424,7 @@ footer button {
 #tip:empty,
 #toast:empty,
 #pad,
+#motion,
 #run {
   display: none;
 }
@@ -612,6 +613,24 @@ dd {
     width: 60px;
     height: 60px;
   }
+  #motion {
+    display: flex;
+    right: 7%;
+    bottom: calc(6% + 72px);
+    height: 44px;
+    padding: 0 13px;
+    gap: 6px;
+    border-radius: 24px;
+    font-size: 14px;
+  }
+  #motion[aria-busy="true"] {
+    border-color: var(--sun);
+    color: var(--sun);
+  }
+  #motion[aria-pressed="true"] {
+    background: var(--sun);
+    color: var(--wine);
+  }
   #run.on {
     background: #ae3927;
   }
@@ -742,6 +761,9 @@ dd {
   #pad {
     width: 95px;
     height: 95px;
+  }
+  #toast {
+    max-width: max(170px, 100vw - 300px);
   }
   #tip {
     display: none;

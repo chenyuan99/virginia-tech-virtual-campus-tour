@@ -42,6 +42,8 @@ Open the campus map, pick a stop and choose **Guide me** for directions or **Go 
 
 On a phone, use the left joystick to walk, swipe to look around and tap the walking figure to run.
 
+On supported phones, tap **Motion** above the running button and allow motion access if prompted. Turn or tilt the phone to look around. Swipe to adjust the view at any time. Tap **Motion** again to turn it off. Motion starts off, requires a secure context (use HTTPS on a phone), and only affects the camera. Sensor readings stay on the device.
+
 The ten stops are the April 16 Memorial, Burruss Hall, War Memorial Pylons, Newman Library, War Memorial Hall, Williams Hall, D2 at Dietrick Hall, Cassell Coliseum, Lane Stadium and English Field.
 
 ## Run locally

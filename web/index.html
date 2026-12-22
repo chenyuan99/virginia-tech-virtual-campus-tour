@@ -51,6 +51,7 @@
 <button id="guide" class="glass" data-show="map"><span id="needle">▲</span><span id="destination"></span></button>
 <output id="stats" class="glass" hidden></output><div id="tip" class="glass"></div>
 <div id="toast" role="status" class="glass"></div>
+<button class="glass" id="motion" aria-label="Motion look" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 19h2M4 8C0 10 0 14 4 16m16-8c4 2 4 6 0 8"/></svg>Motion</button>
 <div id="pad"><div></div></div><button class="round" id="run" aria-label="Toggle running"><svg><use href="#walk"/></svg></button>
 </section>
 <aside id="timePanel" class="glass" aria-label="Time, weather and season" hidden>
@@ -108,7 +109,7 @@
 <h2>Controls</h2>
 <p>Roam campus at your own pace. Get close to a landmark to mark it on your map.</p>
 <dl><dt>Walk</dt><dd>W A S D or arrow keys</dd><dt>Look around</dt><dd>Drag or use Q and E</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Campus map</dt><dd>M</dd><dt>Time &amp; seasons</dt><dd>T or tap the clock</dd><dt>Frame rate</dt><dd>F</dd><dt>Pause</dt><dd>Esc or P</dd></dl>
-<p>The clock follows real time in Blacksburg, Virginia. Choose Hold time, drag the slider or pick a preset to preview the light. Select Back to live to return to campus time. The weather menu lets you preview conditions or follow the latest Virginia Tech Airport report.</p><p>Snow builds up on lawns, trees and rooftops. Warm weather and rain melt it. Select Snow for an accelerated preview, then Clear or Rain to watch the thaw. Live restores the saved campus conditions.</p><p>Trees and grass follow the date in Blacksburg. Preview a season without changing the clock or weather. Choose Live to return to today.</p><p>On touchscreens, drag the left joystick to walk, swipe to look around and tap the walking figure to toggle running.</p>
+<p>The clock follows real time in Blacksburg, Virginia. Choose Hold time, drag the slider or pick a preset to preview the light. Select Back to live to return to campus time. The weather menu lets you preview conditions or follow the latest Virginia Tech Airport report.</p><p>Snow builds up on lawns, trees and rooftops. Warm weather and rain melt it. Select Snow for an accelerated preview, then Clear or Rain to watch the thaw. Live restores the saved campus conditions.</p><p>Trees and grass follow the date in Blacksburg. Preview a season without changing the clock or weather. Choose Live to return to today.</p><p>On touchscreens, drag the left joystick to walk, swipe to look around and tap the walking figure to toggle running. On supported phones, tap Motion and allow access if prompted. Turn or tilt your phone to look around. Swipe to adjust the view, or tap Motion again to switch it off.</p>
 </article>
 <article id="about" hidden><h2>The Drillfield</h2><p>An independent, illustrated tour of Virginia Tech in Blacksburg, Virginia. Built from an original Blender model of campus across four seasons.</p>
 <p>Campus layout © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap contributors</a>. Architecture, terrain, and landscaping are stylized.</p>
@@ -116,7 +117,7 @@
 <p>Type set in Fraunces and DM Sans. Sound is synthesized in your browser.</p>
 <p><a href="https://github.com/chenyuan99/virginia-tech-virtual-campus-tour" rel="noopener" target="_blank">Source code and credits</a></p></article>
 </dialog>
-<script src="sky.js"></script><script src="world.js"></script><script src="seasons.js"></script><script src="progress.js"></script><script src="snow.js"></script><script src="weather.js"></script><script src="game.js"></script>
+<script src="sky.js"></script><script src="world.js"></script><script src="seasons.js"></script><script src="progress.js"></script><script src="snow.js"></script><script src="weather.js"></script><script src="motion.js"></script><script src="game.js"></script>
 </body><!--
 MIT License
 
