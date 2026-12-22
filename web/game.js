@@ -180,7 +180,18 @@ let ready,
   stick = null,
   dx = 0,
   dy = 0;
+const motion = motionLook($("motion"), (message) => {
+  clearTimeout(tipTimer);
+  $("tip").textContent = "";
+  clearTimeout(noticeTimer);
+  $("toast").textContent = message;
+  noticeTimer = setTimeout(() => ($("toast").textContent = ""), 2600);
+});
+function syncMotion() {
+  motion.pause(document.hidden || panel.open || !$("timePanel").hidden || !!drag);
+}
 function clearInput() {
+  motion.reset();
   keys.clear();
   dx = dy = 0;
   drag = stick = null;
@@ -213,6 +224,7 @@ function show(name) {
     el.hidden = el.id !== name;
   if (!panel.open) panel.showModal();
   panel.scrollTop = 0;
+  syncMotion();
 }
 document
   .querySelectorAll("[data-show]")
@@ -231,6 +243,7 @@ panel.onclick = (e) => {
   }
 };
 panel.onclose = () => {
+  syncMotion();
   prev = 0;
   dirty = true;
 };
@@ -367,6 +380,7 @@ function toggleTime(open) {
     syncClock();
     refreshTime();
   }
+  syncMotion();
 }
 function setTime(override = null) {
   live = override === null;
@@ -410,6 +424,7 @@ $("startOver").onclick = () => {
 $("exit").onclick = () => {
   saveWalk();
   playing = false;
+  motion.stop();
   $("seasonMode").value = "";
   weather.enable(false);
   panel.close();
@@ -540,7 +555,11 @@ function resize() {
   dirty = true;
 }
 window.addEventListener("resize", resize);
-window.addEventListener("blur", clearInput);
+window.addEventListener("blur", () => {
+  clearInput();
+  motion.pause(true);
+});
+window.addEventListener("focus", syncMotion);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     saveWalk();
@@ -548,6 +567,7 @@ document.addEventListener("visibilitychange", () => {
     clearInput();
     audio?.suspend();
   } else if (!muted) audio?.resume();
+  syncMotion();
 });
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -595,6 +615,7 @@ canvas.onpointerdown = (e) => {
   if (!playing || drag) return;
   canvas.setPointerCapture(e.pointerId);
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  syncMotion();
 };
 canvas.onpointermove = (e) => {
   if (drag?.id !== e.pointerId) return;
@@ -608,7 +629,10 @@ canvas.onpointermove = (e) => {
   drag.y = e.clientY;
   dirty = true;
 };
-canvas.onlostpointercapture = () => (drag = null);
+canvas.onlostpointercapture = () => {
+  drag = null;
+  syncMotion();
+};
 $("pad").onpointerdown = (e) => {
   stick = e.pointerId;
   $("pad").setPointerCapture(stick);
@@ -663,6 +687,7 @@ function frame(t) {
   const delta = prev ? t - prev : 16;
   prev = t;
   const dt = Math.min(0.085, delta * 0.001);
+  if (motion.apply(view, dt)) dirty = true;
   const fw = k("KeyW") + k("ArrowUp") - k("KeyS") - k("ArrowDown") + dy;
   const side = k("KeyD") - k("KeyA") + dx,
     turn = k("KeyE") - k("KeyQ") + k("ArrowRight") - k("ArrowLeft");
