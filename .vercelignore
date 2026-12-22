@@ -8,3 +8,4 @@ tools/
 *.log
 Virtual Campus Tour.html
 .env*
+worker/

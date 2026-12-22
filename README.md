@@ -46,6 +46,22 @@ On supported phones, tap **Motion** above the running button and allow motion ac
 
 The ten stops are the April 16 Memorial, Burruss Hall, War Memorial Pylons, Newman Library, War Memorial Hall, Williams Hall, D2 at Dietrick Hall, Cassell Coliseum, Lane Stadium and English Field.
 
+## Walk Together
+
+Choose **Walk Together** on the title screen or pause menu. Pick a jacket preference and create a walk, then copy the invitation link. A friend opens it and chooses **Join walk**. Up to four people can join. Select the group count to invite others, meet a friend or leave. The map shows each friend's color. If a jacket is taken, another color is assigned.
+
+Keep the invitation private. Anyone with the link can join while someone remains connected. The link uses a random 128-bit room key in the URL fragment. The room server receives that key in the WebSocket path, a color preference, and virtual campus coordinates and heading. It gets no real-world location, raw motion readings, name or saved progress. Hosting providers may process connection metadata. Only positions are shared. Each visitor controls their own time, weather and progress.
+
+Rooms close when the last connection leaves. Going to the title screen disconnects, as does leaving the page hidden for a minute. A dropped connection returns you to solo play. Open the invitation again to rejoin an active walk. The downloadable offline tour stays solo.
+
+### Free room server
+
+The [Worker](worker/rooms.mjs) runs on **Cloudflare Workers Free** with one SQLite-backed Durable Object per active room. Verify the account is on Free in Workers plans before deploying. The deployment setting `FREE_PLAN_CONFIRMED` records that manual check, it cannot query or enforce billing. Do not deploy to a paid account. If the account changes plans, disable the Worker first. There are no paid fallback services, database writes, alarms or automatic reconnect loops. Free quotas are account-wide. When exhausted, group connections can fail until the daily reset. See [Cloudflare pricing and limits](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+
+The browser sends changed poses at most four times a second. Server-side rate limiting bounds broadcasts. The Worker uses hibernating sockets and per-socket attachments for membership and last positions. Invitation links provide access, not verified identity. Origin checks restrict browser access but do not prevent a custom client consuming free quota.
+
+For local testing, run `npm start` and, in a second terminal, `cd worker && npx wrangler@4 dev --local --ip 127.0.0.1 --port 8787`. Use **http://127.0.0.1:4397/** in separate browser windows. Verify movement, map markers, meeting a friend, a rejected fifth guest and solo fallback after stopping Wrangler. Deployment uses the `worker/` root and `npx wrangler deploy`. The Worker accepts the production tour origin only, plus loopback in local development. Forks should replace the public hostname in `web/together.js` and the origin in `worker/rooms.mjs` before use.
+
 ## Run locally
 
 For live weather, run the local server with Node.js 22 or newer. No API key or package installation is needed.

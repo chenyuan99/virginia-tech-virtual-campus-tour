@@ -180,13 +180,14 @@ let ready,
   stick = null,
   dx = 0,
   dy = 0;
-const motion = motionLook($("motion"), (message) => {
+function notifyWalk(message) {
   clearTimeout(tipTimer);
   $("tip").textContent = "";
   clearTimeout(noticeTimer);
   $("toast").textContent = message;
   noticeTimer = setTimeout(() => ($("toast").textContent = ""), 2600);
-});
+}
+const motion = motionLook($("motion"), notifyWalk);
 function syncMotion() {
   motion.pause(document.hidden || panel.open || !$("timePanel").hidden || !!drag);
 }
@@ -424,6 +425,7 @@ $("startOver").onclick = () => {
 $("exit").onclick = () => {
   saveWalk();
   playing = false;
+  together.leave();
   motion.stop();
   $("seasonMode").value = "";
   weather.enable(false);
@@ -676,7 +678,7 @@ function paintScene() {
       ") saturate(" +
       (1 - light.overcast * 0.35) +
       ")";
-  world.draw(view, light);
+  world.draw(view, light, together.guests());
   Sky.draw(view, light, canvas.width, canvas.height);
 }
 function frame(t) {
@@ -718,6 +720,7 @@ function frame(t) {
     }
     dirty = true;
   }
+  together.frame(t, dt);
   const height =
     world.floor(view.x, view.y) +
     1.87 +
@@ -781,4 +784,36 @@ window.addEventListener("keydown", (e) => {
     const el = $("stats");
     el.hidden = !el.hidden;
   }
+});
+
+function meetFriend([x, y, yaw]) {
+  // Prefer an approach behind the friend, facing them. Check the same
+  // terrain and obstacles as walking, including the steps at Dietrick.
+  for (let i = 0; i < 12; i++) {
+    const angle = yaw + (i * Math.PI) / 6;
+    const a = x - Math.sin(angle) * 3, b = y - Math.cos(angle) * 3;
+    const floor = world.floor(a, b);
+    if (!world.can(a, b, world.floor(x, y))) continue;
+    view = { x: a, y: b, z: floor + 1.87, yaw: angle, pitch: -0.12 };
+    clearInput();
+    panel.close();
+    status();
+    saveWalk();
+    dirty = true;
+    return true;
+  }
+  return false;
+}
+
+const together = walkTogether({
+  getView: () => view,
+  begin: async () => {
+    if (!playing) await start();
+    return playing;
+  },
+  meet: meetFriend,
+  redraw: () => (dirty = true),
+  notify: notifyWalk,
+  show,
+  position,
 });

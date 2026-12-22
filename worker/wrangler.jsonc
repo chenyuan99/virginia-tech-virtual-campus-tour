@@ -1,0 +1,13 @@
+{
+  "name": "vt-walk-together",
+  "main": "rooms.mjs",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "FREE_PLAN_CONFIRMED": "yes" },
+  "observability": { "enabled": false },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "WalkRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WalkRoom"] }]
+}
