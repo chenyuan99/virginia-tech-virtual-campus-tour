@@ -72,6 +72,7 @@ if args.publish and args.render_seasons:
 blender("export_web.py", "campus-web.blend")
 for script in ["pack.py", "bake-lights.py", "south.py", "academic.py"]:
     run(sys.executable, tools / script)
+blender("burruss.py")
 for name in [
     "campus.bin",
     "seasons.bin",
