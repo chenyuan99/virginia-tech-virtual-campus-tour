@@ -21,6 +21,25 @@ const places = vm.runInNewContext(
   game.slice(game.indexOf("const places ="), game.indexOf("const notes =")) +
     ";places",
 );
+// Saves from before the two academic stops store names, including the active target.
+const progress = fs.readFileSync("web/progress.js", "utf8");
+const oldStops = Array.from(places, ([name]) => name).filter(
+  name => name !== "Pamplin Hall" && name !== "Patton Hall",
+);
+assert.equal(oldStops.length, 10);
+assert.equal(places.length, 12);
+const saved = vm.runInNewContext(progress + "\nwalkProgress(places).load()", {
+  places,
+  localStorage: { getItem: () => JSON.stringify({
+    view: { x: -2, y: 10, yaw: 0, pitch: 0 },
+    visited: oldStops.slice(0, 9), target: "English Field",
+  }) },
+});
+assert.deepEqual(Array.from(saved.visited, i => places[i][0]), oldStops.slice(0, 9));
+assert.equal(places[saved.target][0], "English Field");
+assert(!can(-68, 196, 0.17), "Pamplin entrance wall");
+assert(!can(110, 127, 0.17), "Patton entrance wall");
+
 const size = 1300,
   seen = new Uint8Array(size * size),
   queue = new Int32Array(seen.length);

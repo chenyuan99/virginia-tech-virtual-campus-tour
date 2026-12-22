@@ -44,7 +44,16 @@ On a phone, use the left joystick to walk, swipe to look around and tap the walk
 
 On supported phones, tap **Motion** above the running button and allow motion access if prompted. Turn or tilt the phone to look around. Swipe to adjust the view at any time. Tap **Motion** again to turn it off. Motion starts off, requires a secure context (use HTTPS on a phone), and only affects the camera. Sensor readings stay on the device.
 
-The ten stops are the April 16 Memorial, Burruss Hall, War Memorial Pylons, Newman Library, War Memorial Hall, Williams Hall, D2 at Dietrick Hall, Cassell Coliseum, Lane Stadium and English Field.
+The twelve stops are the April 16 Memorial, Burruss Hall, Patton Hall, War Memorial Pylons, Newman Library, War Memorial Hall, Williams Hall, Pamplin Hall, D2 at Dietrick Hall, Cassell Coliseum, Lane Stadium and English Field.
+
+### Academic stops
+
+Choose **Go nearby** and walk toward the maroon sign to discover each building. Both stops are exterior visits. These daylight views use the tour’s software renderer.
+
+| [Pamplin Hall](https://www.vt.edu/about/locations/buildings/pamplin-hall.html) · Stop 8 | [Patton Hall](https://www.vt.edu/about/locations/buildings/patton-hall.html) · Stop 3 |
+| --- | --- |
+| ![Pamplin entrance behind Williams Hall](docs/pamplin.webp) | ![Patton entrance facing the Drillfield](docs/patton.webp) |
+| Follow the path behind Williams Hall to the Pamplin College of Business. | Find Civil and Environmental Engineering on Drillfield Drive, east of Burruss Hall. |
 
 ## Walk Together
 
@@ -88,9 +97,9 @@ For a fork, import the repository into Vercel with the repository root as the pr
 - [snow.js](web/snow.js) computes accumulation and melt. The scene exporter writes one byte per triangle to `snow.bin` to distinguish grass, roofs and the exposed upper surfaces of vegetation. Snow patches follow world coordinates in WebGL. The software renderer blends colors per triangle.
 - [seasons.js](web/seasons.js) sets the calendar and palettes. The exporter stores a material code and brightness for each triangle in `seasons.bin`, ordered like `campus.bin`. Both renderers update the same vertex data. The shadow textures carry separate leaf-on and leaf-off masks in red and green.
 - [world.js](web/world.js) loads geometry, draws the scene with WebGL and handles collisions. [raster.ts](tools/raster.ts) compiles to WebAssembly for mesh decoding and software rendering.
-- [scene.py](tools/scene.py) and [shapes.py](tools/shapes.py) build the Drillfield in Blender. [south.py](tools/south.py) adds South Campus and the athletics district to the exported geometry.
+- [scene.py](tools/scene.py) and [shapes.py](tools/shapes.py) build the Drillfield in Blender. [south.py](tools/south.py) adds South Campus and the athletics district to the exported geometry. [academic.py](tools/academic.py) adds Pamplin Hall and both academic entrance signs to the combined model.
 
-Run `npm test` with Node.js 22 or newer to compare mesh decoding, exercise the software renderer and check that all ten stops are reachable. If you change the AssemblyScript renderer, run `npm ci --ignore-scripts`, then `npm run build` and `npm test`. The compiled module belongs in `web/raster.wasm`.
+Run `npm test` with Node.js 22 or newer to compare mesh decoding, exercise the software renderer and check that all twelve stops are reachable. If you change the AssemblyScript renderer, run `npm ci --ignore-scripts`, then `npm run build` and `npm test`. The compiled module belongs in `web/raster.wasm`.
 
 ### Rebuild the campus
 
