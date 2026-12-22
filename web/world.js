@@ -44,12 +44,13 @@ const World = (() => {
     const ctx = canvas.getContext("2d"),
       buf = (mesh.byteOffset + mesh.byteLength + 15) & ~15;
     const map = buf,
-      frameBase = map + lights.field.length;
+      guestBase = map + lights.field.length;
+    const frameBase = guestBase + Walkers.capacity;
     new Uint8Array(asm.memory.buffer, map, lights.field.length).set(
       lights.field,
     );
     let img;
-    return (view, light) => {
+    return (view, light, changed, guests) => {
       const buf = frameBase;
       const w = canvas.width,
         h = canvas.height,
@@ -70,6 +71,10 @@ const World = (() => {
       asm.frame(w, h, buf, p.x, p.y, p.z, p.c, p.s, p.u, p.v, p.f);
       for (const b of bins)
         if (visible(b, p)) asm.draw(base + 10 * b.start, detail(b, p), b.k);
+      if (guests?.length) {
+        new Uint8Array(asm.memory.buffer, guestBase, guests.length).set(guests);
+        asm.draw(guestBase, guests.length / 10, 3);
+      }
       ctx.putImageData(img, 0, 0);
       if (light.on > 0.01) {
         const depths = new Float32Array(
@@ -237,11 +242,17 @@ const World = (() => {
     gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, codes, gl.STATIC_DRAW);
     const snowCode = gl.getAttribLocation(program, "snowCode");
-    function meshAttributes() {
-      gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffer);
-      gl.enableVertexAttribArray(snowCode);
-      gl.vertexAttribPointer(snowCode, 1, gl.UNSIGNED_BYTE, false, 1, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
+    const guestBuffer = gl.createBuffer();
+    function meshAttributes(buffer = geometry) {
+      if (buffer === geometry) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffer);
+        gl.enableVertexAttribArray(snowCode);
+        gl.vertexAttribPointer(snowCode, 1, gl.UNSIGNED_BYTE, false, 1, 0);
+      } else {
+        gl.disableVertexAttribArray(snowCode);
+        gl.vertexAttrib1f(snowCode, 0);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       for (const [key, offset, fmt, norm] of [
         ["pos", 0, gl.SHORT, false],
         ["tint", 6, gl.UNSIGNED_BYTE, true],
@@ -343,7 +354,7 @@ const World = (() => {
       new Float32Array(lights.lamps.flat()),
       gl.STATIC_DRAW,
     );
-    return (view, light, changed) => {
+    return (view, light, changed, guests) => {
       if (changed) {
         gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh);
@@ -374,6 +385,15 @@ const World = (() => {
           }
           gl.drawArrays(gl.TRIANGLES, b.start, detail(b, p));
         }
+      if (guests?.length) {
+        gl.depthFunc(gl.LEQUAL);
+        gl.uniform1f(kind, 3);
+        gl.bindBuffer(gl.ARRAY_BUFFER, guestBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, guests, gl.STREAM_DRAW);
+        meshAttributes(guestBuffer);
+        gl.drawArrays(gl.TRIANGLES, 0, guests.length / 10);
+        meshAttributes();
+      }
       if (light.on > 0.01) {
         gl.useProgram(sprites);
         gl.uniform3f(origin, p.x, p.y, p.z);
@@ -475,7 +495,7 @@ const World = (() => {
       : software(canvas, asm, base, mesh, bins, lights);
     const tags = new Uint8Array(metadata);
     let seasonKey;
-    function draw(view, light) {
+    function draw(view, light, visitors) {
       const key = gl
         ? light.season.key
         : [
@@ -497,7 +517,8 @@ const World = (() => {
         );
         seasonKey = key;
       }
-      render(view, light, changed);
+      const guests = visitors?.length ? Walkers.mesh(visitors, view, floor) : null;
+      render(view, light, changed, guests);
     }
     // Register colliders in spatial buckets, keeping movement work local.
     const buckets = new Map();
