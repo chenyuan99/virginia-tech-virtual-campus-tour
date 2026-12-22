@@ -70,7 +70,7 @@ if args.publish and args.render_seasons:
     for name in ("spring.webp", "summer.webp", "winter.webp"):
         shutil.copyfile(work / name, root / "web" / name)
 blender("export_web.py", "campus-web.blend")
-for script in ["pack.py", "bake-lights.py", "south.py"]:
+for script in ["pack.py", "bake-lights.py", "south.py", "academic.py"]:
     run(sys.executable, tools / script)
 for name in [
     "campus.bin",

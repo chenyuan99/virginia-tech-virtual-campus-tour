@@ -5,10 +5,12 @@ const $ = (s) => document.getElementById(s),
 const places = [
   ["April 16 Memorial", -2, 94, 10, -2, 75, 0],
   ["Burruss Hall", -2, 133, 13, -2, 115, 0],
+  ["Patton Hall", 110, 124, 13, 109, 92, 0.031, 0.18],
   ["War Memorial Pylons", 181, -1, 15, 156, -1, 1.571],
   ["Newman Library", 241, -80, 18, 223, -80, 1.57],
   ["War Memorial Hall", 1, -129, 16, 0, -103, 3.142],
   ["Williams Hall", -128, 132, 18, -126, 104, 0],
+  ["Pamplin Hall", -68, 193, 9, -68, 176, 0, 0.19],
   ["D2 · Dietrick Hall", -166, -293, 10, -166, -256, Math.PI, 0.108],
   ["Cassell Coliseum", -172, -548, 14, -172, -503, Math.PI, 0.185],
   ["Lane Stadium", -299, -873, 23, -323.43, -902.1, 0.698, 0.099],
@@ -17,10 +19,12 @@ const places = [
 const notes = [
   "Remembrance on the Drillfield",
   "The bell tower and front steps",
+  "Civil and Environmental Engineering",
   "The overlook above the field",
   "Campus library",
   "The southern edge of the Drillfield",
   "West of Burruss Hall",
+  "Pamplin College of Business",
   "Climb the steps to the dining room",
   "Basketball arena and entrance plaza",
   "Walk across Worsham Field",
@@ -252,13 +256,20 @@ function position(el, x, y) {
   el.style.left = (990 + x) / 13.5 + "%";
   el.style.top = (231 - y) / 13.5 + "%";
 }
-places.forEach(([name, x, y], i) => {
+// Offset crowded overview pins only. Zoom, guidance and discovery always use
+// the actual entrance coordinates.
+const overviewPins = {
+  "April 16 Memorial": [-2, 54],
+  "Burruss Hall": [-2, 166],
+  "Pamplin Hall": [-114, 166],
+  "Williams Hall": [-178, 69],
+};
+places.forEach(([name], i) => {
   const dot = document.createElement("button"),
     label = document.createElement("button");
   dot.className = "dot";
   dot.title = name;
   dot.setAttribute("aria-label", name);
-  position(dot, x, i === 1 ? 173 : i === 0 ? 69 : y);
   label.innerHTML = "<b></b><span>" + name + "</span>";
   label.onclick = dot.onclick = () => {
     current = i;
@@ -294,7 +305,9 @@ function updateMap() {
       label = $("places").children[i];
     dot.textContent = sym;
     label.firstChild.textContent = sym;
-    position(dot, pl[1], zoomed ? pl[2] : i === 1 ? 173 : i === 0 ? 69 : pl[2]);
+    const [name, x, y] = pl;
+    const pin = !zoomed && overviewPins[name];
+    position(dot, ...(pin || [x, y]));
     for (const el of [dot, label]) {
       el.classList.toggle("selected", current === i);
       el.setAttribute("aria-pressed", current === i);

@@ -823,8 +823,8 @@ dd {
 }
 @media (max-width: 460px) {
   #map .dot {
-    width: 21px;
-    height: 21px;
+    width: 20px;
+    height: 20px;
   }
   h1 {
     font-size: 12vw;
@@ -1038,7 +1038,7 @@ dialog:has(#map:not([hidden])) {
 #places button:hover {
   background: #f4dfba;
 }
-#places button:nth-child(7) {
+#places button:nth-child(9) {
   margin-top: 9px;
 }
 #places b,
@@ -1141,7 +1141,7 @@ dialog:has(#map:not([hidden])) {
     gap: 5px;
     padding: 4px 2px;
   }
-  #places button:nth-child(7) {
+  #places button:nth-child(9) {
     margin: 0;
   }
   #mapView .dot,

@@ -13,7 +13,10 @@ if (!chrome) {
 }
 
 const html = fs.readFileSync("web/index.html", "utf8");
-const hud = html.slice(html.indexOf('<section id="hud"'), html.indexOf('<dialog'));
+const hud = html.slice(html.indexOf('<section id="hud"'), html.indexOf('<article id="together"')) + "</dialog>";
+const game = fs.readFileSync("web/game.js", "utf8");
+const stops = game.slice(game.indexOf("const places ="), game.indexOf("const home ="));
+const map = game.slice(game.indexOf("function position("), game.indexOf('$("track").onclick'));
 const sizes = [[390, 844], [470, 674], [568, 320], [844, 390], [1080, 500], [1280, 800]];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tour-hud-"));
 try {
@@ -29,13 +32,45 @@ try {
       document.body.append(frame);
       return frame;
     });
+    function checkMap(document) {
+      const $ = id => document.getElementById(id);
+      const visited = new Set(), view = { x: -2, y: 10, yaw: 0 };
+      const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const target = 0, playing = false;
+      let current = 0;
+      ${stops}
+      ${map}
+      $("map").hidden = false;
+      $("panel").showModal();
+      const errors = [];
+      for (const name of ["Patton Hall", "Pamplin Hall"]) {
+        const dot = document.querySelector('.dot[title="' + name + '"]');
+        dot.click();
+        const label = $("places").querySelector(".selected");
+        if (!label.textContent.includes(name) || $("placeName").textContent !== name)
+          errors.push(name + " selection");
+        for (const mode of ["overview", "zoom"]) {
+          const a = dot.getBoundingClientRect(), paper = $("mapView").getBoundingClientRect();
+          if (a.top < paper.top || a.right > paper.right || !a.width)
+            errors.push(name + " clipped in " + mode);
+          for (const other of document.querySelectorAll(".dot")) {
+            if (dot === other) continue;
+            const b = other.getBoundingClientRect();
+            if (Math.hypot(a.x - b.x, a.y - b.y) < a.width - 0.1)
+              errors.push(name + " overlaps " + other.title + " in " + mode);
+          }
+          $("zoomMap").click();
+        }
+      }
+      return errors;
+    }
     window.onload = async () => {
       const results = [];
       for (const frame of frames) {
         const doc = frame.contentDocument;
         const el = id => doc.getElementById(id);
         for (const id of ["hud", "clock", "pauseButton", "motion"]) el(id).hidden = false;
-        el("found").textContent = "0 / 10 discovered";
+        el("found").textContent = el("found").textContent.replace("landmarks", "discovered");
         el("destination").textContent = "April 16 Memorial · 84 m";
         el("roomCount").textContent = "2/4";
         for (const group of [false, true]) {
@@ -47,6 +82,7 @@ try {
           results.push([+frame.width, +frame.height, group, rect("progress"),
             rect("roomBadge"), rect("guide"), rect("clock"), rect("pad")]);
         }
+        results.at(-1).push(checkMap(doc));
       }
       document.body.textContent = JSON.stringify(results);
     };
@@ -57,11 +93,12 @@ try {
   ], { encoding: "utf8", timeout: 30000 });
   const results = JSON.parse(output.match(/<body>(\[.*\])<\/body>/)[1]);
   assert.equal(results.length, sizes.length * 2);
-  for (const [w, h, group, card, badge, guide, clock, pad] of results) {
+  for (const [w, h, group, card, badge, guide, clock, pad, errors] of results) {
     const label = w + "x" + h + (group ? " group" : " solo");
     assert.ok(guide.height > 0 && guide.height < 60, label + " compact guide");
     assert.ok(Math.abs(guide.left + guide.right - w) < 2, label + " centered");
     if (group) {
+      assert.deepEqual(errors, [], label + " map " + errors);
       assert.ok(badge.top >= card.bottom + 7, label + " badge clears location");
       assert.ok(badge.left === card.left && badge.width > 0, label + " aligned badge");
     } else assert.equal(badge.width, 0);
