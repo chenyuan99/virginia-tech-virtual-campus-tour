@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node tools/serve.cjs",
     "build": "asc tools/raster.ts --runtime stub --noAssert -O3 -o web/raster.wasm",
-    "test": "node --check web/game.js && node --check web/world.js && node --check web/sky.js && node tests/verify-together.mjs && node tests/verify-motion.cjs && node tests/verify-weather.cjs && node tests/verify-snow.cjs && node tests/verify-progress.cjs && node tests/verify-clock.cjs && node tests/verify-seasons.cjs && node tests/verify.cjs && node tests/verify-walk.cjs",
+    "test": "node --check web/game.js && node --check web/world.js && node --check web/sky.js && node tests/verify-hud.cjs && node tests/verify-together.mjs && node tests/verify-motion.cjs && node tests/verify-weather.cjs && node tests/verify-snow.cjs && node tests/verify-progress.cjs && node tests/verify-clock.cjs && node tests/verify-seasons.cjs && node tests/verify.cjs && node tests/verify-walk.cjs",
     "offline": "python3 tools/offline.py"
   },
   "devDependencies": {

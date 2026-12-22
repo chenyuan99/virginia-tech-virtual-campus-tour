@@ -361,15 +361,25 @@ footer button {
 }
 #hud {
   pointer-events: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: var(--gap);
 }
 #hud button,
 #pad {
   pointer-events: auto;
+}
+#pad,
+#run,
+#motion,
+#guide {
   position: absolute;
 }
 #progress {
-  left: var(--gap);
-  top: var(--gap);
+  grid-row: 1;
   border-radius: 18px;
   gap: 14px;
   padding: 12px 19px;
@@ -755,9 +765,6 @@ dd {
   footer button {
     font-size: 0.75rem;
   }
-  #hud #guide {
-    top: 82px;
-  }
   #pad {
     width: 95px;
     height: 95px;
@@ -967,7 +974,6 @@ body:not(.home) #sky {
     min-width: 99px;
   }
   #guide {
-    top: calc(var(--gap) + 96px);
     font-size: 0.86rem;
   }
   #timePanel {
@@ -989,10 +995,6 @@ body:not(.home) #sky {
   footer svg {
     width: 20px;
     height: 20px;
-  }
-  #guide {
-    top: auto;
-    bottom: 12px;
   }
   nav {
     gap: 13px;
@@ -1286,8 +1288,7 @@ dialog:has(#map:not([hidden])) {
 }
 #openRoom svg, #roomBadge svg { color: var(--sun); }
 #roomBadge {
-  left: var(--gap);
-  top: calc(var(--gap) + 78px);
+  grid-row: 2;
   font-size: 14px;
   padding: 9px 14px;
 }
@@ -1367,9 +1368,30 @@ dialog:has(#map:not([hidden])) {
 .closeup .friendPin { scale: 0.55; }
 @media (max-width: 640px) {
   .startChoices { flex-direction: column; }
-  #roomBadge { top: calc(var(--gap) + 51px); padding: 7px 12px; }
+  #roomBadge { padding: 7px 12px; }
+  /* Reserve space for the clock even when walking solo. */
+  #hud { grid-template-rows: auto minmax(20px, auto) auto; }
+  #guide {
+    position: static;
+    grid-row: 3;
+    justify-self: center;
+    translate: none;
+  }
 }
 @media (max-height: 560px) and (orientation: landscape) {
+  /* Pin the guide to one edge, clear of the center of the scene. */
+  #guide {
+    position: absolute;
+    grid-row: auto;
+    top: auto;
+    bottom: 12px;
+    translate: -50% 0;
+    max-width: calc(86vw - 206px);
+  }
+  #destination {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .startChoices { flex-direction: row; gap: 10px; }
   #openRoom { font-size: 14px; padding: 10px; }
 }
