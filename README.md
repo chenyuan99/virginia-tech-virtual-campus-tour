@@ -46,7 +46,14 @@ On supported phones, tap **Motion** above the running button and allow motion ac
 
 The twelve stops are the April 16 Memorial, Burruss Hall, Patton Hall, War Memorial Pylons, Newman Library, War Memorial Hall, Williams Hall, Pamplin Hall, D2 at Dietrick Hall, Cassell Coliseum, Lane Stadium and English Field.
 
-For the College of Engineering, visit [Patton Hall](https://www.vt.edu/about/locations/buildings/patton-hall.html) on Drillfield Drive, home to Civil and Environmental Engineering. For the Pamplin College of Business, follow the path behind Williams Hall to [Pamplin Hall](https://www.vt.edu/about/locations/buildings/pamplin-hall.html). Both stops are exterior visits. Choose **Go nearby** and walk toward the maroon sign to discover each one.
+### Academic stops
+
+Choose **Go nearby** and walk toward the maroon sign to discover each building. Both stops are exterior visits. These daylight views use the tour’s software renderer.
+
+| [Pamplin Hall](https://www.vt.edu/about/locations/buildings/pamplin-hall.html) · Stop 8 | [Patton Hall](https://www.vt.edu/about/locations/buildings/patton-hall.html) · Stop 3 |
+| --- | --- |
+| ![Pamplin entrance behind Williams Hall](docs/pamplin.webp) | ![Patton entrance facing the Drillfield](docs/patton.webp) |
+| Follow the path behind Williams Hall to the Pamplin College of Business. | Find Civil and Environmental Engineering on Drillfield Drive, east of Burruss Hall. |
 
 ## Walk Together
 
