@@ -46,6 +46,15 @@ On supported phones, tap **Motion** above the running button and allow motion ac
 
 The twelve stops are the April 16 Memorial, Burruss Hall, Patton Hall, War Memorial Pylons, Newman Library, War Memorial Hall, Williams Hall, Pamplin Hall, D2 at Dietrick Hall, Cassell Coliseum, Lane Stadium and English Field.
 
+### Burruss Hall and Hokie Stone
+
+Choose **Burruss Hall → Go nearby** for a view of the twin towers across the memorial. Walk up the stairs to see the lettering, lanterns and pointed arches. Look for the same mix of gray, buff and pink stone on the fronts of Williams, Patton and Pamplin.
+
+These daylight comparisons use the tour’s software renderer with the same camera on both sides. The earlier model is on the left and the current model is on the right.
+
+![Burruss towers before and after the masonry and window details](docs/burruss-angle.webp)
+![Burruss entrance before and after the stonework, lettering and door details](docs/burruss-detail.webp)
+
 ### Academic stops
 
 Choose **Go nearby** and walk toward the maroon sign to discover each building. Both stops are exterior visits. These daylight views use the tour’s software renderer.
@@ -113,6 +122,8 @@ python tools/rebuild.py
 ```
 
 Open `generated/Drillfield.blend` to edit the scene or `generated/campus-web.blend` to inspect the export model. Save manual edits outside `generated/` because the next run replaces these files. South Campus is added after the Blender export.
+
+The final Blender pass in [burruss.py](tools/burruss.py) uses [hokie_stone.py](tools/hokie_stone.py) to generate repeatable stone courses. The tour loads these faces from the existing campus mesh. Distant views omit the fine stonework. Open `generated/Burruss.blend` for an editable close-up of the exported facade with separate layers for the structure, tower details, portal, masonry and stairs. Change the scripts to persist edits across rebuilds. The title artwork is rendered before this pass.
 
 - `python tools/rebuild.py --publish` rebuilds and copies geometry, maps, lighting and collision data into your local `web/` folder. Run `npm test` afterwards.
 - `python tools/rebuild.py --render-seasons` renders the spring, summer and winter title scenes in `generated/`. Add `--publish` to update the WebP files along with the other web assets.

@@ -40,6 +40,25 @@ assert.equal(places[saved.target][0], "English Field");
 assert(!can(-68, 196, 0.17), "Pamplin entrance wall");
 assert(!can(110, 127, 0.17), "Patton entrance wall");
 
+// Keep the tower caps and bottom step in frame at the Burruss shortcut.
+const projection = vm.runInNewContext(
+  world.slice(world.indexOf("function projection("), world.indexOf("function visible(")) +
+    ";projection",
+);
+const [, , , , x, y, yaw, pitch] = places.find(([name]) => name === "Burruss Hall");
+for (const [w, h] of [[390, 844], [1440, 900], [844, 390]]) {
+  const p = projection({ x, y, yaw, pitch, z: 2.04 }, w, h);
+  for (const [a, b, z] of [[-13, 144, 45.27], [9, 144, 45.27], [-2, 131, 0.17]]) {
+    const d = (a - x) * p.s + (b - y) * p.c;
+    const depth = d * p.v + (z - p.z) * p.u;
+    assert(Math.abs((a - x) * p.c - (b - y) * p.s) * p.f < depth, "Burruss width");
+    assert(Math.abs((z - p.z) * p.v - d * p.u) * p.f * p.aspect < depth, "Burruss height");
+  }
+}
+for (let y = 131; y <= 141; y += 0.25)
+  assert(can(-2, y, floor(-2, y - 0.25)), "Burruss stairs");
+assert(!can(-2, 142, floor(-2, 141.75)), "Burruss entrance wall");
+
 const size = 1300,
   seen = new Uint8Array(size * size),
   queue = new Int32Array(seen.length);

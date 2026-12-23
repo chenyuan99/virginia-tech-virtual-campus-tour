@@ -4,7 +4,7 @@ const $ = (s) => document.getElementById(s),
   panel = $("panel");
 const places = [
   ["April 16 Memorial", -2, 94, 10, -2, 75, 0],
-  ["Burruss Hall", -2, 133, 13, -2, 115, 0],
+  ["Burruss Hall", -2, 133, 13, 7, 68, -0.137, 0.222],
   ["Patton Hall", 110, 124, 13, 109, 92, 0.031, 0.18],
   ["War Memorial Pylons", 181, -1, 15, 156, -1, 1.571],
   ["Newman Library", 241, -80, 18, 223, -80, 1.57],
