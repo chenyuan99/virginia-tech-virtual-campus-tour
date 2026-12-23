@@ -76,6 +76,7 @@ const context = vm.createContext({
   mergeInto: Object.assign,
   createUnityInstance: async (canvas, config) => {
     assert.equal(config.codeUrl, "Build/Campus.wasm");
+    assert.equal(config.webglContextAttributes.alpha, true);
     return {};
   },
 });
@@ -89,8 +90,58 @@ for (const file of [
 ])
   run(code(file));
 const api = context.LibraryManager.library;
+function testCanvas() {
+  const clears = [];
+  const gl = {
+    COLOR_BUFFER_BIT: 0x4000,
+    DEPTH_BUFFER_BIT: 0x0100,
+    DRAW_FRAMEBUFFER_BINDING: 0x8ca6,
+    COLOR_WRITEMASK: 0x0c23,
+    COLOR_CLEAR_VALUE: 0x0c22,
+    getParameter(key) {
+      return this[key];
+    },
+    clear(mask) {
+      assert.equal(this, gl);
+      clears.push(mask);
+    },
+  };
+  const canvas = {
+    width: 1440,
+    height: 900,
+    getContext(type) {
+      assert.equal(type, "webgl2");
+      return gl;
+    },
+  };
+  function checkSky() {
+    const color = gl.COLOR_BUFFER_BIT;
+    gl[gl.DRAW_FRAMEBUFFER_BINDING] = null;
+    gl[gl.COLOR_WRITEMASK] = [false, false, false, true];
+    gl[gl.COLOR_CLEAR_VALUE] = [1, 0, 0, 1];
+    gl.clear(color);
+    assert.deepEqual(clears, [], "Unity must not cover the browser sky");
+
+    gl.clear(color | gl.DEPTH_BUFFER_BIT);
+    gl[gl.DRAW_FRAMEBUFFER_BINDING] = {};
+    gl.clear(color);
+    gl[gl.DRAW_FRAMEBUFFER_BINDING] = null;
+    gl[gl.COLOR_WRITEMASK] = [true, true, true, true];
+    gl.clear(color);
+    gl[gl.COLOR_WRITEMASK] = [false, false, false, true];
+    gl[gl.COLOR_CLEAR_VALUE] = [0, 0, 0, 0];
+    gl.clear(color);
+    assert.deepEqual(clears, [color | gl.DEPTH_BUFFER_BIT, color, color, color]);
+    gl[gl.COLOR_WRITEMASK] = null;
+    assert.doesNotThrow(() => gl.clear(color), "context loss during clear");
+    console.log("Unity sky transparency and normal WebGL clears passed");
+  }
+  return { canvas, checkSky };
+}
 async function check() {
-  const world = await run("World.load({width:1440,height:900})");
+  const { canvas, checkSky } = testCanvas();
+  const world = await run("World").load(canvas);
+  checkSky();
   assert.equal(data.stops.length, 12);
   const game = code("Preview/game.js");
   const places = run(

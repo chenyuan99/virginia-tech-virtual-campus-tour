@@ -4,6 +4,28 @@ const World = (() => {
   const frame = { state, guests: null, version: 0 };
   let instance;
 
+  // Unity 6000.3 clears the output alpha to 1 after the camera has drawn.
+  // Keep the camera's transparent sky pixels so #heavens can show through.
+  // Only intercept this player's final alpha clear, never render textures.
+  function preserveSky(gl) {
+    const clear = gl.clear.bind(gl);
+    gl.clear = function (mask) {
+      if (
+        mask === gl.COLOR_BUFFER_BIT &&
+        gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) === null
+      ) {
+        // Queries can return null while the WebGL context is lost.
+        const [r, g, b, a] = gl.getParameter(gl.COLOR_WRITEMASK) ?? [];
+        if (
+          !r && !g && !b && a &&
+          gl.getParameter(gl.COLOR_CLEAR_VALUE)?.[3] === 1
+        )
+          return;
+      }
+      clear(mask);
+    };
+  }
+
   async function load(canvas) {
     const response = await fetch("walls.json");
     if (!response.ok) throw Error("Could not load campus walls");
@@ -20,6 +42,7 @@ const World = (() => {
         matchWebGLToCanvasSize: false,
         webglContextAttributes: { alpha: true, premultipliedAlpha: false },
       });
+      preserveSky(canvas.getContext("webgl2"));
     }
     function draw(view, light, visitors) {
       const { f, aspect } = projection(view, canvas.width, canvas.height);

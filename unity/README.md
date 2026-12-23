@@ -32,7 +32,8 @@ Run `node unity/verify.cjs` or `npm test`. These use a temporary directory, chec
 
 A real Unity build is still required for the following comparisons.
 
-- Compare the same hour, season and camera at Burruss, D2 and Lane Stadium. Check the sky behind the campus, the night lighting, snow cover and both staircases.
+- Compare the same hour, season and camera at Burruss, D2 and Lane Stadium. Check the night lighting, snow cover and both staircases.
+- At Lane Stadium, choose Clear and switch from Day to Night. The sky above the scoreboard should change from a daylight gradient to stars. Unity 6000.3 clears the output alpha after rendering, so the preview bridge skips that opaque alpha-only clear on the player's default framebuffer. Recheck this when upgrading Unity.
 - Check touch input, camera drag, map navigation, progress reload and motion permission on a secure mobile origin.
 - Confirm both visitors see each other, including their coat colors, approach animation and departure.
 - Record cold transfer size, time to first controllable frame, memory and frame rate on the same device and resolution. Check the browser console for WebGL errors.
