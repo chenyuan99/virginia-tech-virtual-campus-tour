@@ -1,6 +1,6 @@
 # Virginia Tech Virtual Campus Tour
 
-[**Start walking →**](https://virginia-tech-virtual-campus-tour.vercel.app/)
+[**Start walking →**](https://virginia-tech-virtual-campus-tour.vercel.app/) · [Read the implementation walkthrough on Medium](https://yuanchentech.medium.com/how-i-built-a-walkable-virginia-tech-campus-in-the-browser-cb4f070d6224)
 
 Cross the Drillfield through four seasons, climb the steps to D2, or take a night walk to Lane Stadium. The clock and lighting follow local time in Blacksburg, Virginia (Eastern time, including daylight saving). Your device supplies the time, even offline. Tap the clock to hold a moment or preview a different hour. **Night walk** starts at 10 PM. Select **Back to live** to return to the current campus time.
 
