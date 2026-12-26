@@ -8,6 +8,11 @@ Cross the Drillfield through four seasons, climb the steps to D2, or take a nigh
 
 This is an independent, stylized model of Virginia Tech in Blacksburg, Virginia. It is unaffiliated with the university. Buildings, paths and distances are approximate.
 
+## Other community projects
+
+- [Next Stop, Lah!](https://busdriver.sg/) — Drive a bus through central Singapore.
+- [Charlottesville Roam](https://charlottesvillesimulator.com/) — Explore Charlottesville, Virginia, in 3D.
+
 ## The campus through the year
 
 The tour follows the calendar in Blacksburg. Spring starts March 1, summer June 1, autumn September 1 and winter December 1. Trees leaf out and shed their canopies at different times. Spring brings blossoms, the summer lawns turn deep green, and leaves turn amber and crimson in autumn. In winter the lawns go dormant, the evergreens keep their needles and bare branches cast narrower shadows.
