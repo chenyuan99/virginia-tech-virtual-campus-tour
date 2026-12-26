@@ -818,7 +818,8 @@ function meetFriend([x, y, yaw]) {
   return false;
 }
 
-const together = walkTogether({
+// The standalone build omits the room client entirely.
+const together = window.walkTogether?.({
   getView: () => view,
   begin: async () => {
     if (!playing) await start();
@@ -829,4 +830,4 @@ const together = walkTogether({
   notify: notifyWalk,
   show,
   position,
-});
+}) ?? { leave() {}, frame() {}, guests: () => [] };

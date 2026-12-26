@@ -84,7 +84,7 @@ test("reject stale or mismatched data, try NWS, then fail safely", async () => {
   assert.equal((await check([stale, nws])).code, 503);
   assert.equal((await check([])).code, 503);
 });
-test("manual previews work offline and switching to live clears particles", () => {
+test("offline weather previews reset to the default sky without live controls", () => {
   const nodes = {};
   let strokes = 0,
     flakes = 0;
@@ -121,7 +121,9 @@ test("manual previews work offline and switching to live clears particles", () =
     },
   );
   weather.enable(true);
-  assert.equal(nodes.weatherName.textContent, "Weather unavailable");
+  assert.equal(nodes.weatherName.textContent, "Partly cloudy");
+  assert.equal(nodes.defaultWeather.textContent, "Default");
+  assert.equal(nodes.weatherCredit.hidden, true);
   nodes.conditions.value = "Rain";
   nodes.conditions.onchange();
   assert.ok(weather.current.rain && !nodes.precipitation.hidden);
