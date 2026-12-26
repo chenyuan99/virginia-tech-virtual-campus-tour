@@ -106,6 +106,22 @@ Push to `main` to update the [live tour](https://virginia-tech-virtual-campus-to
 
 For a fork, import the repository into Vercel with the repository root as the project root. [vercel.json](vercel.json) selects the static output and skips the install and build steps.
 
+### Standalone tour for Patch
+
+Run `npm run build:patch` to rebuild `dist/patch/` from the checked-in browser assets. This directory is replaced on each build. The tour runs solo with all twelve stops, local saves where storage is available, the Blacksburg clock, seasons and simulated weather. It skips the weather API and omits the Walk Together client. The [credits and licenses](NOTICE.md) travel with the build.
+
+Run these checks from the repository root with Node.js 22 or newer and Chrome installed. Set `CHROME_BIN` to Chrome's executable path to include the local browser test in `test:patch`. GitHub Actions runs it automatically.
+
+```sh
+npm run test:patch
+npx @patchgg/cli validate
+npx @patchgg/cli check
+```
+
+Use `npx @patchgg/cli check --serve` for a playable preview. Open the address it prints, start walking, travel with the map and try a snow preview. No Patch account is needed for these checks.
+
+[patch.json](patch.json) selects the contents of `dist/patch/` and defaults to the private channel. Before the first release, [connect this GitHub repository](https://docs.patch.gg/repos#repos-on-github) with `pch connect` and confirm the Patch owner and project slug. The configured name assumes the GitHub username. Use a new version for each release. Building, testing and merging this branch do not publish to Patch.
+
 ## Change the tour
 
 - [game.js](web/game.js) defines stops, arrival distances, movement, touch controls and the map. [sky.js](web/sky.js) handles the sky and time of day.

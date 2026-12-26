@@ -12,3 +12,4 @@ __pycache__/
 Virtual Campus Tour.html
 .ruff_cache/
 .wrangler/
+/dist/patch/

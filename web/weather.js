@@ -1,6 +1,15 @@
 function campusWeather(redraw) {
   const el = (id) => document.getElementById(id);
   const picker = el("conditions");
+  const offline =
+    !!window.files ||
+    location.protocol === "file:" ||
+    document.body.hasAttribute("data-standalone");
+  if (offline) {
+    el("defaultWeather").textContent = "Default";
+    el("weatherSource").hidden = el("weatherCredit").hidden = true;
+    el("weatherReset").textContent = "Choose Default to reset the weather.";
+  }
   const snow = Snow.create();
   let pack = snow.sample();
   function updateSnow() {
@@ -72,18 +81,20 @@ function campusWeather(redraw) {
     const temp = report?.degrees != null ? report.degrees + "°F" : "";
     const wind = report?.wind != null ? report.wind + " mph wind" : "";
     el("temperature").textContent = mode ? "" : temp;
-    el("weatherName").textContent = mode
-      ? mode + " preview"
+    const sky = offline
+      ? "Partly cloudy"
       : report?.kind || (pending ? "Checking weather…" : "Weather unavailable");
-    el("observation").textContent = mode
-      ? "Select Live to follow campus weather."
-      : report
-        ? [temp, wind, "KBCB · " + clock.format(report.at) + " ET"]
-            .filter(Boolean)
-            .join(" · ")
-        : pending
-          ? "Virginia Tech Airport"
-          : "Using the default sky";
+    el("weatherName").textContent = mode ? mode + " preview" : sky;
+    const observation = el("observation");
+    if (offline) observation.textContent = "Simulated weather";
+    else if (mode) observation.textContent = "Select Live to follow campus weather.";
+    else if (report) {
+      observation.textContent = [temp, wind, "KBCB · " + clock.format(report.at) + " ET"]
+        .filter(Boolean)
+        .join(" · ");
+    } else {
+      observation.textContent = pending ? "Virginia Tech Airport" : "Using the default sky";
+    }
     updateSnow();
     canvas.hidden = !(active && (current.rain || current.snow));
     lastFrame = 0;
@@ -94,11 +105,6 @@ function campusWeather(redraw) {
     const now = Date.now();
     if (report && !recent(report)) update();
     if (now < nextCheck) return;
-    if (window.files || location.protocol === "file:") {
-      nextCheck = Infinity;
-      update();
-      return;
-    }
     pending = true;
     nextCheck = now + 5 * 60000;
     if (!report) update();
@@ -127,20 +133,22 @@ function campusWeather(redraw) {
   setInterval(() => {
     if (active && !document.hidden && updateSnow()) redraw(false);
   }, 1000);
-  setInterval(refresh, 30000);
-  document.addEventListener("visibilitychange", refresh);
-  window.addEventListener("online", () => {
-    if (!report) {
-      nextCheck = 0;
-      refresh();
-    }
-  });
+  if (!offline) {
+    setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", () => {
+      if (!report) {
+        nextCheck = 0;
+        refresh();
+      }
+    });
+  }
   function enable(on) {
     active = on;
     picker.value = "";
     snow.select("");
     update();
-    if (on) refresh();
+    if (on && !offline) refresh();
   }
   function icon(defaultIcon) {
     return current.storm
