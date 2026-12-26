@@ -27,16 +27,23 @@ async function smoke() {
   const check = (value, message) => {
     if (!value) throw Error(message);
   };
+  const waitFor = async (ready, message) => {
+    const deadline = performance.now() + 15000;
+    while (!ready()) {
+      check(performance.now() < deadline, message);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  };
   const select = (id, value) => {
     get(id).value = value;
     get(id).dispatchEvent(new Event("change"));
   };
   check(get("openRoom").hidden && get("manageRoom").hidden, "Group controls visible");
   get("start").click();
-  while (get("hud").hidden) {
+  await waitFor(() => {
     check(!get("start").textContent.includes("Retry"), "Campus failed to load");
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
+    return !get("hud").hidden;
+  }, "Timed out loading campus");
   get("clock").click();
   check(get("conditions").selectedOptions[0].textContent === "Default", "Live weather offered");
   select("conditions", "Snow");
@@ -50,8 +57,7 @@ async function smoke() {
   check(get("places").children.length === 12, "Map stops missing");
   get("places").children[10].click();
   get("visit").click();
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  check(get("where").textContent === "Lane Stadium", "Map travel failed");
+  await waitFor(() => get("where").textContent === "Lane Stadium", "Map travel failed");
   get("pauseButton").click();
   get("exit").click();
   await new Promise((resolve) => {
@@ -62,15 +68,32 @@ async function smoke() {
 }
 
 const missing = new Set();
+let browser, result;
 const types = { html: "text/html", js: "text/javascript", css: "text/css", svg: "image/svg+xml", wasm: "application/wasm" };
 const server = http.createServer((req, res) => {
   if (req.url === "/") {
     res.setHeader("Content-Type", "text/html");
     return res.end(`<!doctype html><iframe width="800" height="500" src="index.html?software=1"></iframe>
-      <script>onload = () => (${smoke})().then(
-        () => document.body.textContent = "passed",
-        (error) => document.body.textContent = String(error)
-      );</script>`);
+      <script>
+        const report = (body) => fetch("/result", { method: "POST", body });
+        onload = () => (${smoke})().then(
+          () => report("passed"),
+          (error) => report(error.stack || String(error))
+        );
+      </script>`);
+  }
+  // Chrome's virtual clock can outrun mesh decoding and WebAssembly compilation.
+  // Keep the browser alive until the test explicitly reports its result.
+  if (req.method === "POST" && req.url === "/result") {
+    let body = "";
+    req.setEncoding("utf8");
+    req.on("data", (chunk) => { body += chunk; });
+    req.on("end", () => {
+      result = body;
+      res.writeHead(204).end();
+      browser.kill();
+    });
+    return;
   }
   const name = req.url.slice(1).split("?")[0];
   if (name === "favicon.ico") return res.writeHead(204).end();
@@ -85,16 +108,17 @@ const server = http.createServer((req, res) => {
 
 server.listen(0, "127.0.0.1", () => {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "tour-patch-"));
-  execFile(chrome, [
+  browser = execFile(chrome, [
     "--headless", "--disable-gpu", "--no-first-run", "--disable-background-networking",
-    "--user-data-dir=" + profile, "--virtual-time-budget=10000", "--dump-dom",
+    "--user-data-dir=" + profile,
     "http://127.0.0.1:" + server.address().port + "/",
-  ], { timeout: 45000 }, (error, html) => {
+  ], { timeout: 45000 }, (error) => {
     server.close();
-    fs.rmSync(profile, { recursive: true, force: true });
-    if (error) throw error;
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+    if (result === undefined)
+      throw error || Error("Chrome exited before reporting the standalone test result");
     assert.deepEqual([...missing], []);
-    assert.match(html, /<body>passed<\/body>/);
+    assert.equal(result, "passed", result);
     console.log("Standalone campus, weather, season, map and saved walk passed");
   });
 });
