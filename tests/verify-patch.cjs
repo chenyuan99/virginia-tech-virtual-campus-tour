@@ -59,7 +59,10 @@ async function smoke() {
   select("seasonMode", "Spring");
   check(doc.body.dataset.season === "Spring", "Season selection failed");
   get("clock").click();
-  get("progress").click();
+  const mini = get("minimap");
+  check(mini.offsetWidth > 0, "No minimap while walking");
+  mini.click();
+  check(get("panel").open && !get("map").hidden, "Minimap did not open campus map");
   check(get("places").children.length === 12, "Map stops missing");
   get("places").children[1].click();
   check(!get("mapCam").hidden, "Burruss webcam action missing");
@@ -73,6 +76,7 @@ async function smoke() {
   await waitFor(() => get("where").textContent === "Lane Stadium", "Map travel failed");
   get("pauseButton").click();
   get("exit").click();
+  check(!mini.offsetWidth, "Minimap remained on start screen");
   await new Promise((resolve) => {
     frame.onload = resolve;
     frame.contentWindow.location.reload();

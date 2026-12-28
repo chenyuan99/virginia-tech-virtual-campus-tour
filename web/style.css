@@ -382,6 +382,24 @@ footer button {
 #pad {
   pointer-events: auto;
 }
+#minimap {
+  position: absolute;
+  left: var(--gap);
+  bottom: max(var(--gap), env(safe-area-inset-bottom));
+  width: clamp(132px, min(14vw, 23vh), 180px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #271421;
+  box-shadow: 0 3px 13px #170c1666, 0 0 0 1px #fff2ceaa;
+}
+#minimap canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+#minimap:hover {
+  box-shadow: 0 4px 16px #170c1677, 0 0 0 2px var(--sun);
+}
 #pad,
 #run,
 #motion,
@@ -659,6 +677,12 @@ dd {
   margin: 8px 0 14px;
 }
 @media (pointer: coarse), (max-width: 700px) {
+  #minimap {
+    width: clamp(96px, 14vh, 124px);
+    bottom: calc(6% + 132px);
+    left: calc(7% + 59px);
+    translate: -50% 0;
+  }
   #pad,
   #run {
     display: grid;
@@ -708,7 +732,7 @@ dd {
   }
   #tip,
   #toast {
-    bottom: 32%;
+    bottom: max(32%, calc(6% + 146px + clamp(96px, 14vh, 124px)));
     font-size: 14px;
   }
 }
@@ -836,10 +860,19 @@ dd {
     height: 95px;
   }
   #toast {
+    bottom: 32%;
     max-width: max(170px, 100vw - 300px);
   }
   #tip {
     display: none;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) and (pointer: coarse),
+       (max-height: 560px) and (orientation: landscape) and (max-width: 700px) {
+  #minimap {
+    width: clamp(64px, 94vh - 236px, 104px);
+    left: calc(7% + 47.5px);
+    bottom: calc(6% + 106px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

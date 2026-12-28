@@ -40,7 +40,7 @@ The tour stores discovered landmarks, your position, viewing direction and guida
 
 ## Explore
 
-Open the campus map, pick a stop and choose **Guide me** for directions or **Go nearby** to jump close to the landmark.
+The circular minimap at the lower left turns with your heading. The white arrow marks your position, **N** marks geographic north, and the gold diamond points toward your selected stop. Nearby friends appear in their jacket colors. Tap the minimap or press **M** to open the campus map, pick a stop and choose **Guide me** for directions or **Go nearby** to jump close to the landmark.
 
 | Action | Keyboard and mouse |
 | --- | --- |

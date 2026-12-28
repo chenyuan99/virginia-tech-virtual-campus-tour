@@ -52,6 +52,7 @@
 </section>
 <canvas id="precipitation" aria-hidden="true" hidden></canvas>
 <section id="hud" hidden>
+<button id="minimap" data-show="map" aria-label="Open campus map" title="Campus map (M)" aria-keyshortcuts="M"><canvas width="360" height="360" aria-hidden="true"></canvas></button>
 <button id="burrussCam" class="glass" data-show="webcam" aria-label="Burruss Hall live cam" aria-keyshortcuts="C" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4Z"/></svg>Live cam<kbd>C</kbd></button>
 <button class="glass" id="progress" data-show="map"><svg><use href="#fold"/></svg><span><b id="where">The Drillfield</b><span id="found">0 / 12 landmarks</span></span></button>
 <button id="guide" class="glass" data-show="map"><span id="needle">▲</span><span id="destination"></span></button>
@@ -148,6 +149,7 @@
 <article id="controls" hidden>
 <h2>Controls</h2>
 <p>Roam campus at your own pace. Get close to a landmark to mark it on your map.</p>
+<p>The round map turns with you. The white arrow shows your heading and the gold diamond points toward your destination. Tap the circle to open the campus map.</p>
 <p>Face Burruss Hall from the Drillfield and tap Live cam or press C to see the real building. You can also select Burruss Hall on the map and choose Live cam.</p>
 <dl><dt>Walk</dt><dd>W A S D or arrow keys</dd><dt>Look around</dt><dd>Drag or use Q and E</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Campus map</dt><dd>M</dd><dt>Time &amp; seasons</dt><dd>T or tap the clock</dd><dt>Frame rate</dt><dd>F</dd><dt>Pause</dt><dd>Esc or P</dd></dl>
 <p>The clock follows real time in Blacksburg, Virginia. Choose Hold time, drag the slider or pick a preset to preview the light. Select Back to live to return to campus time. The weather menu lets you preview conditions<span id="weatherSource"> or follow the latest Virginia Tech Airport report</span>.</p>
@@ -165,7 +167,7 @@
 <p><a href="https://pinebay.znaaron.com/" rel="noopener" target="_blank">Pine Bay Airfield</a> — Direct air traffic from the control tower.</p>
 </article>
 </dialog>
-<script src="sky.js"></script><script src="world.js"></script><script src="seasons.js"></script><script src="progress.js"></script><script src="snow.js"></script><script src="weather.js"></script><script src="motion.js"></script><script src="walkers.js"></script><script src="together.js"></script><script src="game.js"></script>
+<script src="sky.js"></script><script src="world.js"></script><script src="seasons.js"></script><script src="progress.js"></script><script src="snow.js"></script><script src="weather.js"></script><script src="motion.js"></script><script src="walkers.js"></script><script src="together.js"></script><script src="minimap.js"></script><script src="game.js"></script>
 </body><!--
 MIT License
 

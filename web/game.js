@@ -279,9 +279,14 @@ panel.onclose = () => {
   prev = 0;
   dirty = true;
 };
+const atlas = { left: -990, top: 231, size: 1350 };
+const drawMinimap = campusMinimap(
+  $("minimap").querySelector("canvas"), $("paper").querySelector("img"), atlas,
+  () => { dirty = true; },
+);
 function position(el, x, y) {
-  el.style.left = (990 + x) / 13.5 + "%";
-  el.style.top = (231 - y) / 13.5 + "%";
+  el.style.left = (100 * (x - atlas.left)) / atlas.size + "%";
+  el.style.top = (100 * (atlas.top - y)) / atlas.size + "%";
 }
 // Offset crowded overview pins only. Zoom, guidance and discovery always use
 // the actual entrance coordinates.
@@ -312,8 +317,8 @@ $("zoomMap").onclick = () => {
 };
 function updateMap() {
   const [, x, y] = places[current];
-  const left = cl((990 + x) / 13.5, 25, 75),
-    top = cl((231 - y) / 13.5, 25, 75);
+  const left = cl((100 * (x - atlas.left)) / atlas.size, 25, 75),
+    top = cl((100 * (atlas.top - y)) / atlas.size, 25, 75);
   $("paper").style.transform = zoomed
     ? "translate(" + (50 - 2 * left) + "%," + (50 - 2 * top) + "%) scale(2)"
     : "";
@@ -757,7 +762,9 @@ function paintScene() {
       ") saturate(" +
       (1 - light.overcast * 0.35) +
       ")";
-  world.draw(view, light, together.guests());
+  const guests = together.guests();
+  world.draw(view, light, guests);
+  drawMinimap(view, places, visited, target, guests);
   Sky.draw(view, light, canvas.width, canvas.height);
 }
 function frame(t) {

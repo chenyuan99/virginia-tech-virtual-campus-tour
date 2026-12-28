@@ -13,7 +13,7 @@ const assets = [
   "campus.bin", "lights.bin", "seasons.bin", "snow.bin", "walls.json",
   "shade.png", "south.png", "raster.wasm",
   "sky.js", "world.js", "seasons.js", "progress.js", "snow.js", "weather.js",
-  "motion.js", "walkers.js", "game.js",
+  "motion.js", "walkers.js", "minimap.js", "game.js",
 ];
 
 const html = fs.readFileSync(path.join(web, "index.html"), "utf8")

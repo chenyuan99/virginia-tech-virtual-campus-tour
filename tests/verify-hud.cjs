@@ -16,7 +16,8 @@ const html = fs.readFileSync("web/index.html", "utf8");
 const hud = html.slice(html.indexOf('<section id="hud"'), html.indexOf('<article id="together"')) + "</dialog>";
 const game = fs.readFileSync("web/game.js", "utf8");
 const stops = game.slice(game.indexOf("const places ="), game.indexOf("const home ="));
-const map = game.slice(game.indexOf("function position("), game.indexOf('$("track").onclick'));
+const map = game.slice(game.indexOf("const atlas ="), game.indexOf('$("track").onclick'));
+const minimap = fs.readFileSync("web/minimap.js", "utf8");
 const sizes = [[390, 844], [470, 674], [568, 320], [844, 390], [1080, 500], [1280, 800]];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tour-hud-"));
 try {
@@ -39,6 +40,7 @@ try {
       const target = 0, playing = false;
       let current = 0;
       ${stops}
+      ${minimap}
       ${map}
       $("map").hidden = false;
       $("panel").showModal();
@@ -80,7 +82,7 @@ try {
           await doc.fonts.ready;
           const rect = id => el(id).getBoundingClientRect();
           results.push([+frame.width, +frame.height, group, rect("progress"),
-            rect("roomBadge"), rect("guide"), rect("clock"), rect("pad")]);
+            rect("roomBadge"), rect("guide"), rect("clock"), rect("pad"), rect("minimap")]);
         }
         results.at(-1).push(checkMap(doc));
       }
@@ -93,8 +95,14 @@ try {
   ], { encoding: "utf8", timeout: 30000 });
   const results = JSON.parse(output.match(/<body>(\[.*\])<\/body>/)[1]);
   assert.equal(results.length, sizes.length * 2);
-  for (const [w, h, group, card, badge, guide, clock, pad, errors] of results) {
+  for (const [w, h, group, card, badge, guide, clock, pad, dial, errors] of results) {
     const label = w + "x" + h + (group ? " group" : " solo");
+    assert.ok(dial.width >= 64 && Math.abs(dial.width - dial.height) < 1, label + " round minimap");
+    assert.ok(dial.left >= 0 && dial.bottom <= h, label + " minimap on screen");
+    for (const other of [card, badge, guide, pad]) {
+      assert.ok(dial.left >= other.right || dial.right <= other.left ||
+        dial.top >= other.bottom || dial.bottom <= other.top, label + " minimap clearance");
+    }
     assert.ok(guide.height > 0 && guide.height < 60, label + " compact guide");
     assert.ok(Math.abs(guide.left + guide.right - w) < 2, label + " centered");
     if (group) {
