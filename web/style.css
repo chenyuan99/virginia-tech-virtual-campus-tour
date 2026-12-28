@@ -180,13 +180,12 @@ body[data-season="Spring"] #leaves img {
 }
 #buildVersion {
   position: absolute;
-  left: var(--gap);
-  top: var(--gap);
-  border-radius: 2em;
-  padding: 7px 12px;
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.025em;
+  bottom: max(4px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  font: 9px/1.2 ui-monospace, monospace;
+  color: #fff6ddcf;
+  text-shadow: 0 1px 3px #210b16;
   user-select: text;
 }
 #leaves img {
@@ -325,7 +324,7 @@ footer button:hover {
 }
 footer {
   position: absolute;
-  bottom: calc(var(--gap) * 0.72);
+  bottom: max(calc(var(--gap) * 0.72), calc(16px + env(safe-area-inset-bottom)));
   left: var(--gap);
   right: var(--gap);
   justify-content: space-between;
@@ -808,18 +807,12 @@ dd {
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
-  #buildVersion {
-    top: 5px;
-    left: 8px;
-    padding: 4px 8px;
-    font-size: 0.69rem;
-  }
   .home #tools {
     top: 5px;
     right: 8px;
   }
   #launch {
-    bottom: 3%;
+    bottom: calc(17px + env(safe-area-inset-bottom));
     gap: 7px;
   }
   .primary {

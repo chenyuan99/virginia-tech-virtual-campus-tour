@@ -1,25 +1,35 @@
-// Stamp the shared start screen so static, Patch and offline copies agree.
-const { createHash } = require("node:crypto");
+// Stamp the exported HTML only. A source file cannot contain its own commit ID.
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { version } = require("../package.json");
+const root = path.resolve(__dirname, "..");
 
-const web = path.resolve(__dirname, "../web");
-const page = path.join(web, "index.html");
-const html = fs.readFileSync(page, "utf8");
-const label = /(<small id="buildVersion"[^>]*>)[^<]*(<\/small>)/;
-if (!label.test(html)) throw Error("Missing start screen build label");
-
-const hash = createHash("sha256");
-for (const name of fs.readdirSync(web).sort()) {
-  if (!/\.(html|css|js|json|svg|wasm|bin|webp|png|woff2)$/.test(name)) continue;
-  // Ignore the previous stamp and OS-specific line endings.
-  let data = fs.readFileSync(path.join(web, name));
-  if (name === "index.html") data = html.replace(label, "$1$2");
-  if (/\.(html|css|js|json|svg)$/.test(name)) data = data.toString().replace(/\r\n/g, "\n");
-  hash.update(name).update("\0").update(data);
+function version() {
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA;
+  const revision = /^[a-f0-9]{40}$/i.test(sha) ? sha : "HEAD";
+  try {
+    const [date, hash] = execFileSync("git", ["log", "-1", "--format=%cs %H", revision], {
+      cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    }).trim().split(" ");
+    return date.replaceAll("-", ".") + "." + hash.slice(-4);
+  } catch {
+    // A deployment may include the SHA but no Git history.
+    if (revision === "HEAD") return "";
+    return new Date().toISOString().slice(0, 10).replaceAll("-", ".") + "." + sha.slice(-4);
+  }
 }
-const build = "v" + version + " · Build " + hash.digest("hex").slice(0, 8);
-const stamped = html.replace(label, "$1" + build + "$2");
-if (html !== stamped) fs.writeFileSync(page, stamped);
-console.log(build);
+
+const build = version();
+function stamp(html) {
+  if (!build) return html;
+  return html.replace(/(<small id="buildVersion">)[^<]*(<\/small>)/, `$1${build}$2`);
+}
+module.exports = stamp;
+
+if (require.main === module) {
+  const output = path.join(root, "dist", "web");
+  fs.cpSync(path.join(root, "web"), output, { recursive: true });
+  const page = path.join(output, "index.html");
+  fs.writeFileSync(page, stamp(fs.readFileSync(page, "utf8")));
+  console.log("Built dist/web", build);
+}

@@ -104,13 +104,13 @@ Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `py
 
 [The weather endpoint](api/weather.js) reads a fixed station from the [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) and falls back to the [National Weather Service](https://api.weather.gov/stations/KBCB/observations/latest). It never requests the player’s location. The current report must be less than 90 minutes old. Older observations are used only for snow history. The walk remains playable during outages.
 
-The start screen shows the package version and an eight-character ID for the browser assets. Run `npm run build:version` after editing files in `web/` and commit the updated `web/index.html`. This step uses only Node.js and also runs at the end of `npm run build`. Static, offline and Patch copies share the same label.
+The bottom of the start screen shows the commit date and last four characters of the full Git hash, for example `2026.12.28.b1c4`. The local server reads the commit at startup. Restart it after committing. Run `npm run build:version` to export a labeled static copy to `dist/web/`. Patch and offline exports also add the label automatically from a Git checkout.
 
 ### Deploy with Vercel
 
-Push to `main` to update the [live tour](https://virginia-tech-virtual-campus-tour.vercel.app/). Vercel serves the checked-in `web/` directory and runs `api/weather.js` as a serverless function. Include regenerated assets in the same commit as changes to their sources. The GitHub Actions checks run separately.
+Push to `main` to update the [live tour](https://virginia-tech-virtual-campus-tour.vercel.app/). Vercel copies `web/` to `dist/web/`, stamps the start screen and runs `api/weather.js` as a serverless function. If only the deployment SHA is available, the date uses the UTC build day. Include regenerated assets in the same commit as changes to their sources. The GitHub Actions checks run separately.
 
-For a fork, import the repository into Vercel with the repository root as the project root. [vercel.json](vercel.json) selects the static output and skips the install and build steps.
+For a fork, import the repository into Vercel with the repository root as the project root. [vercel.json](vercel.json) selects the static output and skips dependency installation.
 
 ### Standalone tour for Patch
 

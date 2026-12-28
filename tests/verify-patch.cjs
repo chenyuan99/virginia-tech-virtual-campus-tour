@@ -40,7 +40,10 @@ async function smoke() {
   };
   check(get("openRoom").hidden && get("manageRoom").hidden, "Group controls visible");
   const label = get("buildVersion");
-  check(label.offsetWidth && /^v\S+ · Build [a-f0-9]{8}$/.test(label.textContent), "Build label missing");
+  check(label.offsetWidth && /^\d{4}\.\d{2}\.\d{2}\.[a-f0-9]{4}$/.test(label.textContent), "Build label missing");
+  const box = label.getBoundingClientRect();
+  check(Math.abs(box.left + box.right - frame.clientWidth) < 2 && frame.clientHeight - box.bottom <= 10,
+    "Build label should be at the bottom center");
   get("start").click();
   await waitFor(() => {
     check(!get("start").textContent.includes("Retry"), "Campus failed to load");

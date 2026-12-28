@@ -3,10 +3,12 @@ generated/
 .venv/
 .github/
 tests/
-tools/
+tools/*
+!tools/build-version.cjs
 *.blend*
 *.log
 Virtual Campus Tour.html
 .env*
 worker/
 /dist/patch/
+/dist/web/

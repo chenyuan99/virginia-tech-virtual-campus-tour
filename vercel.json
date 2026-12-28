@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "outputDirectory": "web",
-  "buildCommand": "",
+  "outputDirectory": "dist/web",
+  "buildCommand": "node tools/build-version.cjs",
   "installCommand": ""
 }
