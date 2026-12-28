@@ -104,6 +104,8 @@ Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `py
 
 [The weather endpoint](api/weather.js) reads a fixed station from the [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) and falls back to the [National Weather Service](https://api.weather.gov/stations/KBCB/observations/latest). It never requests the player’s location. The current report must be less than 90 minutes old. Older observations are used only for snow history. The walk remains playable during outages.
 
+The start screen shows the package version and an eight-character ID for the browser assets. Run `npm run build:version` after editing files in `web/` and commit the updated `web/index.html`. This step uses only Node.js and also runs at the end of `npm run build`. Static, offline and Patch copies share the same label.
+
 ### Deploy with Vercel
 
 Push to `main` to update the [live tour](https://virginia-tech-virtual-campus-tour.vercel.app/). Vercel serves the checked-in `web/` directory and runs `api/weather.js` as a serverless function. Include regenerated assets in the same commit as changes to their sources. The GitHub Actions checks run separately.

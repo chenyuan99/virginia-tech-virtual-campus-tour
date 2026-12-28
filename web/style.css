@@ -178,6 +178,17 @@ body[data-season="Spring"] #leaves img {
 #leaves {
   pointer-events: none;
 }
+#buildVersion {
+  position: absolute;
+  left: var(--gap);
+  top: var(--gap);
+  border-radius: 2em;
+  padding: 7px 12px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.025em;
+  user-select: text;
+}
 #leaves img {
   position: absolute;
   top: -7%;
@@ -797,6 +808,16 @@ dd {
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
+  #buildVersion {
+    top: 5px;
+    left: 8px;
+    padding: 4px 8px;
+    font-size: 0.69rem;
+  }
+  .home #tools {
+    top: 5px;
+    right: 8px;
+  }
   #launch {
     bottom: 3%;
     gap: 7px;
@@ -805,7 +826,7 @@ dd {
     font-size: 1rem;
   }
   header {
-    top: 4%;
+    top: 32px;
   }
   #school {
     font-size: 12px;

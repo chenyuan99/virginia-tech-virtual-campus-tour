@@ -39,11 +39,14 @@ async function smoke() {
     get(id).dispatchEvent(new Event("change"));
   };
   check(get("openRoom").hidden && get("manageRoom").hidden, "Group controls visible");
+  const label = get("buildVersion");
+  check(label.offsetWidth && /^v\S+ · Build [a-f0-9]{8}$/.test(label.textContent), "Build label missing");
   get("start").click();
   await waitFor(() => {
     check(!get("start").textContent.includes("Retry"), "Campus failed to load");
     return !get("hud").hidden;
   }, "Timed out loading campus");
+  check(!label.offsetWidth, "Build label visible during walk");
   get("clock").click();
   check(get("conditions").selectedOptions[0].textContent === "Default", "Live weather offered");
   select("conditions", "Snow");
@@ -79,7 +82,7 @@ let browser, result;
 const types = { html: "text/html", js: "text/javascript", css: "text/css", svg: "image/svg+xml", wasm: "application/wasm" };
 const server = http.createServer((req, res) => {
   if (req.url === "/") {
-    res.setHeader("Content-Type", "text/html");
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
     return res.end(`<!doctype html><iframe width="800" height="500" src="index.html?software=1"></iframe>
       <script>
         const report = (body) => fetch("/result", { method: "POST", body });
