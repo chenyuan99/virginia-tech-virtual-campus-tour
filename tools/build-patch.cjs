@@ -1,6 +1,7 @@
 // Build only the browser files. Patch serves the contents of this directory.
 const fs = require("node:fs");
 const path = require("node:path");
+const stamp = require("./build-version.cjs");
 const root = path.resolve(__dirname, "..");
 const web = path.join(root, "web");
 const output = path.join(root, "dist", "patch");
@@ -27,5 +28,5 @@ for (const name of assets)
   fs.copyFileSync(path.join(web, name), path.join(output, name));
 for (const name of ["LICENSE", "NOTICE.md"])
   fs.copyFileSync(path.join(root, name), path.join(output, path.parse(name).name + ".txt"));
-fs.writeFileSync(path.join(output, "index.html"), html);
+fs.writeFileSync(path.join(output, "index.html"), stamp(html));
 console.log("Built standalone tour in dist/patch");

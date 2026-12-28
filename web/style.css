@@ -178,6 +178,16 @@ body[data-season="Spring"] #leaves img {
 #leaves {
   pointer-events: none;
 }
+#buildVersion {
+  position: absolute;
+  bottom: max(4px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  font: 9px/1.2 ui-monospace, monospace;
+  color: #fff6ddcf;
+  text-shadow: 0 1px 3px #210b16;
+  user-select: text;
+}
 #leaves img {
   position: absolute;
   top: -7%;
@@ -314,7 +324,7 @@ footer button:hover {
 }
 footer {
   position: absolute;
-  bottom: calc(var(--gap) * 0.72);
+  bottom: max(calc(var(--gap) * 0.72), calc(16px + env(safe-area-inset-bottom)));
   left: var(--gap);
   right: var(--gap);
   justify-content: space-between;
@@ -413,6 +423,58 @@ footer button {
   color: #ffcb52;
   display: inline-block;
   transform-origin: 50% 55%;
+}
+#burrussCam {
+  position: absolute;
+  translate: -50% -50%;
+  white-space: nowrap;
+  border-radius: 30px;
+  padding: 10px 15px;
+  min-height: 44px;
+  background: #43152bee;
+  border-color: #ffdb8c;
+}
+#burrussCam:hover { background: var(--wine); }
+#burrussCam svg { color: var(--sun); }
+#burrussCam kbd {
+  border: 1px solid #ffffff63;
+  border-radius: 5px;
+  padding: 1px 5px;
+  font: 700 0.8rem DM, sans-serif;
+}
+@media (pointer: coarse) {
+  #burrussCam kbd { display: none; }
+}
+dialog:has(#webcam:not([hidden])) {
+  width: min(94vw, 860px);
+  padding: clamp(18px, 3vw, 32px);
+}
+#webcam p { margin: 4px 0 16px; }
+#camPlayer iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+  border-radius: 14px;
+  background: #20171c;
+}
+#camLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 18px 0;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+#camReturn {
+  color: var(--ivory);
+  background: var(--wine);
+  padding: 12px 20px;
+  border-radius: 2em;
+}
+#actions #mapCam {
+  background: #fff8e9;
+  border: 1px solid var(--wine);
 }
 #tip,
 #toast {
@@ -745,15 +807,19 @@ dd {
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
+  .home #tools {
+    top: 5px;
+    right: 8px;
+  }
   #launch {
-    bottom: 3%;
+    bottom: calc(17px + env(safe-area-inset-bottom));
     gap: 7px;
   }
   .primary {
     font-size: 1rem;
   }
   header {
-    top: 4%;
+    top: 32px;
   }
   #school {
     font-size: 12px;

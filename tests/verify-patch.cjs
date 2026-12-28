@@ -39,11 +39,17 @@ async function smoke() {
     get(id).dispatchEvent(new Event("change"));
   };
   check(get("openRoom").hidden && get("manageRoom").hidden, "Group controls visible");
+  const label = get("buildVersion");
+  check(label.offsetWidth && /^\d{4}\.\d{2}\.\d{2}\.[a-f0-9]{4}$/.test(label.textContent), "Build label missing");
+  const box = label.getBoundingClientRect();
+  check(Math.abs(box.left + box.right - frame.clientWidth) < 2 && frame.clientHeight - box.bottom <= 10,
+    "Build label should be at the bottom center");
   get("start").click();
   await waitFor(() => {
     check(!get("start").textContent.includes("Retry"), "Campus failed to load");
     return !get("hud").hidden;
   }, "Timed out loading campus");
+  check(!label.offsetWidth, "Build label visible during walk");
   get("clock").click();
   check(get("conditions").selectedOptions[0].textContent === "Default", "Live weather offered");
   select("conditions", "Snow");
@@ -55,7 +61,14 @@ async function smoke() {
   get("clock").click();
   get("progress").click();
   check(get("places").children.length === 12, "Map stops missing");
+  get("places").children[1].click();
+  check(!get("mapCam").hidden, "Burruss webcam action missing");
+  get("mapCam").click();
+  check(!get("webcam").hidden && !get("camPlayer").querySelector("iframe"), "Standalone embedded a remote player");
+  get("camReturn").click();
+  check(!get("map").hidden && get("placeName").textContent === "Burruss Hall", "Map selection lost");
   get("places").children[10].click();
+  check(get("mapCam").hidden, "Webcam offered at Lane Stadium");
   get("visit").click();
   await waitFor(() => get("where").textContent === "Lane Stadium", "Map travel failed");
   get("pauseButton").click();
@@ -72,7 +85,7 @@ let browser, result;
 const types = { html: "text/html", js: "text/javascript", css: "text/css", svg: "image/svg+xml", wasm: "application/wasm" };
 const server = http.createServer((req, res) => {
   if (req.url === "/") {
-    res.setHeader("Content-Type", "text/html");
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
     return res.end(`<!doctype html><iframe width="800" height="500" src="index.html?software=1"></iframe>
       <script>
         const report = (body) => fetch("/result", { method: "POST", body });

@@ -155,17 +155,24 @@ const World = (() => {
  }
  void main(){
   vec3 c=color;
+  float blanket=0.;
   if (cover>.5) {
     bool canopy=cover>2.5;
     float amount=canopy?snowPack.y:cover<1.5?snowPack.x:snowPack.z;
     if(amount>0.){
       vec2 s=point.xy+point.z*vec2(.33,.21);
-      float patchiness=clumps(s*.28)*.57+clumps(s*.94)*.29+clumps(s*3.8)*.14;
+      // Broad wind-sculpted drifts break up the blanket even at full cover.
+      float drift=clumps(vec2(s.x+.38*s.y,s.y)*vec2(.16,.41));
+      float patchiness=drift*.54+clumps(s*.94)*.31+clumps(s*3.8)*.15;
       float threshold=clamp((patchiness-.5)*1.38+.5,.04,.96);
       float mask=smoothstep(threshold-.095,threshold+.095,amount*1.12-.06);
       float slope=canopy?cover/255.:1.;
-      vec3 snow=vec3(.865,.918,.97)*(.91+.12*patchiness);
-      c=mix(c,snow,mask*slope);
+      float crest=smoothstep(.19,.84,patchiness);
+      vec3 snow=mix(vec3(.75,.84,.93),vec3(1.,.996,1.),crest);
+      // Diffuse light bounced from the snow keeps it bright under cloud.
+      snow+=vec3(.12,.085,.04)*weatherLight.x*(1.-timeLight.x);
+      blanket=mask*slope;
+      c=mix(c,snow,blanket);
     }
   }
   float night=timeLight.x,amber=timeLight.y,lit=timeLight.z;
@@ -176,12 +183,12 @@ const World = (() => {
     vec2 shadows=texture2D(shade,vec2(.5+point.x/640.,.5-point.y/420.)).rg;
     if(layer==4.)shadows=point.y> -210.?vec2(0.):texture2D(southShade,uvSouth).rg;
     float sh=mix(shadows.r,shadows.g,leafLoss);
-    c*=1.-sh*vec3(.48,.42,.26)*(1.-.91*night)*(1.-.85*overcast);
+    c*=1.-sh*vec3(.48,.42,.26)*(1.-.91*night)*(1.-(.85-.36*blanket)*overcast);
     vec2 uv=layer==4.?vec2(uvSouth.x,(1008.+uvSouth.y*1024.)/2032.):vec2(.5+point.x/640.,(210.-point.y)*2.4/2032.);
     pool=texture2D(pools,uv).r;
     if(layer==4.&&point.y> -210.)pool=0.;
     float grit=(hash(floor(point.xy*24.))-.5)*.078+(hash(floor(point.xy*5.))-.5)*.042;
-    c+=grit*(1.-smoothstep(12.,72.,depth));
+    c+=grit*(1.-.68*blanket)*(1.-smoothstep(12.,72.,depth));
   }else if((layer==0.||layer==3.) && c.r>c.b&&abs(c.r-c.g)<.115&&c.g>.25){
     vec2 uv=vec2(point.x+point.y,point.z)*vec2(1.05,2.2);
     uv.x+=.5*mod(floor(uv.y),2.);
@@ -578,7 +585,7 @@ const World = (() => {
         .get(Math.floor(x / 12) * 256 + Math.floor(y / 12))
         ?.some((f) => f(x, y));
     }
-    return { floor, can, draw, gl: !!gl };
+    return { floor, can, draw, projection, gl: !!gl };
   }
   return { load };
 })();

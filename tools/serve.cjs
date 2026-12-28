@@ -3,6 +3,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const weather = require("../api/weather.js");
+const stamp = require("./build-version.cjs");
 const types = {
   html: "text/html; charset=utf-8",
   js: "application/javascript",
@@ -42,6 +43,8 @@ http
       "Content-Type",
       types[route.split(".").pop()] || "application/octet-stream",
     );
+    if (route === "/index.html")
+      return res.end(stamp(fs.readFileSync(path.join(root, route), "utf8")));
     fs.createReadStream(path.join(root, route))
       .on("error", () => res.destroy())
       .pipe(res);

@@ -20,11 +20,15 @@ The tour follows the calendar in Blacksburg. Spring starts March 1, summer June 
 
 Open the clock with **T** and use the season menu to preview any season. Choose **Live** to follow today’s date. The season, clock and weather controls are independent. The seasonal foliage is an illustration of the annual growth cycle.
 
+### Burruss Hall webcam
+
+On the campus map, select **Burruss Hall → Live cam**. From the Drillfield, face the tower within 76 meters and tap **Live cam** or press **C**. The viewer pauses your walk and loads [Virginia Tech’s webcam](https://www.weremember.vt.edu/burruss_webcam.html) through YouTube only when you open it. Close the viewer to resume. Standalone and offline copies offer external links instead of an embedded player.
+
 ### Snow cover
 
 Lawns, trees and roofs collect snow at different rates. Cold ground holds snow after a storm, while warm air and rain melt it. The clock panel shows simulated lawn cover from 0 to 100%. This is a game estimate based on weather reports, not a measurement of snow depth.
 
-Try **T → Weather → Snow** for an accelerated storm. Choose **Clear** or **Rain** to watch the thaw. One second in the preview models four minutes of weather. **Live** restores the local snow state. Previews never change the saved snow or the walk.
+Try **T → Weather → Snow** for a heavy storm with wind gusts and an accelerated buildup. Choose **Clear** or **Rain** to watch the thaw. One second in the preview models four minutes of weather. **Live** restores the local snow state. Previews never change the saved snow or the walk.
 
 The browser stores the snow depths and latest weather checkpoint in a separate localStorage entry. When you return, the tour replays up to 72 hours of station reports. Each observation drives at most one hour of simulated weather. If reports go missing for longer, the remaining snow slowly fades over three days.
 
@@ -100,11 +104,13 @@ Open [localhost:4397](http://127.0.0.1:4397/). To take the tour offline, run `py
 
 [The weather endpoint](api/weather.js) reads a fixed station from the [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) and falls back to the [National Weather Service](https://api.weather.gov/stations/KBCB/observations/latest). It never requests the player’s location. The current report must be less than 90 minutes old. Older observations are used only for snow history. The walk remains playable during outages.
 
+The bottom of the start screen shows the commit date and last four characters of the full Git hash, for example `2026.12.28.b1c4`. The local server reads the commit at startup. Restart it after committing. Run `npm run build:version` to export a labeled static copy to `dist/web/`. Patch and offline exports also add the label automatically from a Git checkout.
+
 ### Deploy with Vercel
 
-Push to `main` to update the [live tour](https://virginia-tech-virtual-campus-tour.vercel.app/). Vercel serves the checked-in `web/` directory and runs `api/weather.js` as a serverless function. Include regenerated assets in the same commit as changes to their sources. The GitHub Actions checks run separately.
+Push to `main` to update the [live tour](https://virginia-tech-virtual-campus-tour.vercel.app/). Vercel copies `web/` to `dist/web/`, stamps the start screen and runs `api/weather.js` as a serverless function. If only the deployment SHA is available, the date uses the UTC build day. Include regenerated assets in the same commit as changes to their sources. The GitHub Actions checks run separately.
 
-For a fork, import the repository into Vercel with the repository root as the project root. [vercel.json](vercel.json) selects the static output and skips the install and build steps.
+For a fork, import the repository into Vercel with the repository root as the project root. [vercel.json](vercel.json) selects the static output and skips dependency installation.
 
 ### Standalone tour for Patch
 

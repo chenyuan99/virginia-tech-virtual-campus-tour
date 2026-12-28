@@ -1,5 +1,5 @@
 from pathlib import Path
-import base64, json
+import base64, json, subprocess
 
 d = Path(__file__).resolve().parent.parent / "web"
 
@@ -9,6 +9,15 @@ def url(f, kind):
 
 
 html = (d / "index.html").read_text()
+try:
+    date, commit = subprocess.check_output(
+        ["git", "log", "-1", "--format=%cs %H"], cwd=d, text=True, stderr=subprocess.DEVNULL
+    ).split()
+except (OSError, subprocess.CalledProcessError):
+    pass  # Keep any label already present in a downloaded archive.
+else:
+    build = date.replace("-", ".") + "." + commit[-4:]
+    html = html.replace('<small id="buildVersion"></small>', f'<small id="buildVersion">{build}</small>')
 css = (d / "style.css").read_text()
 for font in d.glob("*.woff2"):
     css = css.replace(font.name, url(font.name, "font/woff2"))
