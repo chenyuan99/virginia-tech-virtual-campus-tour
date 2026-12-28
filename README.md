@@ -20,11 +20,15 @@ The tour follows the calendar in Blacksburg. Spring starts March 1, summer June 
 
 Open the clock with **T** and use the season menu to preview any season. Choose **Live** to follow today’s date. The season, clock and weather controls are independent. The seasonal foliage is an illustration of the annual growth cycle.
 
+### Burruss Hall webcam
+
+On the campus map, select **Burruss Hall → Live cam**. From the Drillfield, face the tower within 76 meters and tap **Live cam** or press **C**. The viewer pauses your walk and loads [Virginia Tech’s webcam](https://www.weremember.vt.edu/burruss_webcam.html) through YouTube only when you open it. Close the viewer to resume. Standalone and offline copies offer external links instead of an embedded player.
+
 ### Snow cover
 
 Lawns, trees and roofs collect snow at different rates. Cold ground holds snow after a storm, while warm air and rain melt it. The clock panel shows simulated lawn cover from 0 to 100%. This is a game estimate based on weather reports, not a measurement of snow depth.
 
-Try **T → Weather → Snow** for an accelerated storm. Choose **Clear** or **Rain** to watch the thaw. One second in the preview models four minutes of weather. **Live** restores the local snow state. Previews never change the saved snow or the walk.
+Try **T → Weather → Snow** for a heavy storm with wind gusts and an accelerated buildup. Choose **Clear** or **Rain** to watch the thaw. One second in the preview models four minutes of weather. **Live** restores the local snow state. Previews never change the saved snow or the walk.
 
 The browser stores the snow depths and latest weather checkpoint in a separate localStorage entry. When you return, the tour replays up to 72 hours of station reports. Each observation drives at most one hour of simulated weather. If reports go missing for longer, the remaining snow slowly fades over three days.
 

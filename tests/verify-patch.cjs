@@ -55,7 +55,14 @@ async function smoke() {
   get("clock").click();
   get("progress").click();
   check(get("places").children.length === 12, "Map stops missing");
+  get("places").children[1].click();
+  check(!get("mapCam").hidden, "Burruss webcam action missing");
+  get("mapCam").click();
+  check(!get("webcam").hidden && !get("camPlayer").querySelector("iframe"), "Standalone embedded a remote player");
+  get("camReturn").click();
+  check(!get("map").hidden && get("placeName").textContent === "Burruss Hall", "Map selection lost");
   get("places").children[10].click();
+  check(get("mapCam").hidden, "Webcam offered at Lane Stadium");
   get("visit").click();
   await waitFor(() => get("where").textContent === "Lane Stadium", "Map travel failed");
   get("pauseButton").click();

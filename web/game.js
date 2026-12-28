@@ -30,6 +30,7 @@ const notes = [
   "Walk across Worsham Field",
   "Baseball diamond and grandstand",
 ];
+const burruss = places.find(([name]) => name === "Burruss Hall");
 const home = () => ({ x: -2, y: 10, z: 2.04, yaw: 0, pitch: 0.132 });
 let view = home(),
   world,
@@ -61,7 +62,7 @@ const weather = campusWeather((preview) => {
   refreshTime();
   // Paint the selected preview immediately, even if Chrome throttles the next frame.
   if (preview) {
-    weather.draw(performance.now(), view.yaw, softMotion);
+    weather.draw(performance.now(), view.yaw, softMotion, view.pitch);
     paintScene();
   }
 });
@@ -217,17 +218,42 @@ window.addEventListener("pagehide", saveWalk);
 setInterval(() => {
   if (playing && !document.hidden && !panel.open) saveWalk();
 }, 2000);
-function show(name) {
+// Load the player only after a deliberate visit. Removing the iframe stops
+// playback even when the visitor switches directly to another dialog panel.
+function openWebcam() {
+  const fromMap = panel.open && !$("map").hidden;
+  const back = $("camReturn");
+  back.textContent = fromMap ? "Back to map" : "Back to walk";
+  back.onclick = () => {
+    if (!fromMap) return panel.close();
+    show("map", true);
+    $("mapCam").focus();
+  };
+  if (document.body.hasAttribute("data-standalone") || location.protocol === "file:" || !navigator.onLine) {
+    $("camPlayer").textContent = "Open either link with an internet connection to watch the webcam.";
+    return;
+  }
+  const player = document.createElement("iframe");
+  player.title = "Virginia Tech live webcam at Burruss Hall";
+  player.referrerPolicy = "strict-origin-when-cross-origin";
+  player.allowFullscreen = true;
+  player.src = "https://www.youtube-nocookie.com/embed/0nHBtKyTYSc?playsinline=1&cc_load_policy=1";
+  $("camPlayer").replaceChildren(player);
+}
+function show(name, keepSelection = false) {
   if (name === "pausePanel") saveWalk();
   toggleTime(false);
   clearInput();
+  if (name === "webcam") openWebcam();
+  else $("camPlayer").replaceChildren();
   if (name === "map") {
-    current = target >= 0 ? target : 0;
+    if (!keepSelection) current = target >= 0 ? target : 0;
     updateMap();
   }
   for (const el of panel.querySelectorAll("article"))
     el.hidden = el.id !== name;
   if (!panel.open) panel.showModal();
+  if (name === "webcam") $("close").focus();
   panel.scrollTop = 0;
   syncMotion();
 }
@@ -248,6 +274,7 @@ panel.onclick = (e) => {
   }
 };
 panel.onclose = () => {
+  $("camPlayer").replaceChildren();
   syncMotion();
   prev = 0;
   dirty = true;
@@ -294,6 +321,7 @@ function updateMap() {
     visited.size + " of " + places.length + " discovered";
   $("placeName").textContent = places[current][0];
   $("description").textContent = notes[current];
+  $("mapCam").hidden = places[current] !== burruss;
   $("mapView").classList.toggle("closeup", zoomed);
   $("zoomMap").textContent = zoomed ? "Full campus" : "Zoom in";
   $("zoomMap").setAttribute("aria-pressed", zoomed);
@@ -498,7 +526,39 @@ async function start(override = null) {
   saveWalk();
 }
 $("start").onclick = () => start();
+// Anchor the interaction to the tower, using the same projection as both
+// renderers. At the steps the tower can be above the visitor's field of view.
+function positionWebcam() {
+  const button = $("burrussCam");
+  const x = burruss[1] - view.x,
+    y = burruss[2] - view.y;
+  const distance = Math.hypot(x, y);
+  if (distance > 76 || (y < 0 && distance >= 14)) {
+    button.hidden = true;
+    return;
+  }
+  const { c, s, u, v, f, aspect } = world.projection(view, innerWidth, innerHeight);
+  const forward = x * s + y * c,
+    height = 10 - view.z;
+  const depth = forward * v + height * u;
+  const dx = ((x * c - y * s) * f) / depth;
+  const dy = ((height * v - forward * u) * f * aspect) / depth;
+  const visible = depth > 0 && Math.abs(dx) < 1 && Math.abs(dy) < 1;
+  button.hidden = !visible && distance >= 14;
+  if (button.hidden) return;
+  // Leave the stone inscription clear. On phones there is room above the
+  // building, while wider screens have space beside the tower.
+  const portrait = innerHeight > innerWidth * 1.2;
+  const side = !visible || dx < .22 ? 1 : -1;
+  const offset = portrait ? 0 : side * Math.min(300, innerWidth * .25);
+  const center = (visible ? 1 + dx : 1) * innerWidth / 2;
+  button.style.left = cl(center + offset, 88, innerWidth - 88) + "px";
+  button.style.top = portrait
+    ? "max(186px, 28%)"
+    : cl(visible ? 25 - dy * 50 : 40, 32, 53) + "%";
+}
 function status() {
+  positionWebcam();
   const count = visited.size;
   let near = 1e3,
     loc =
@@ -611,10 +671,16 @@ window.addEventListener("keydown", (e) => {
   }
   if (panel.open) {
     if (e.code === "KeyP") panel.close();
+    if (e.code === "KeyC" && !$("map").hidden && !$("mapCam").hidden)
+      show("webcam");
     return;
   }
   if (!playing) {
     if (e.code === "Enter" && document.activeElement === document.body) start();
+    return;
+  }
+  if (e.code === "KeyC" && !$("burrussCam").hidden && $("timePanel").hidden) {
+    show("webcam");
     return;
   }
   if (e.code === "Escape" || e.code === "KeyP") {
@@ -698,7 +764,7 @@ function frame(t) {
   requestAnimationFrame(frame);
   if (!playing || panel.open || document.hidden) return;
   syncClock();
-  weather.draw(t, view.yaw, softMotion);
+  weather.draw(t, view.yaw, softMotion, view.pitch);
   const delta = prev ? t - prev : 16;
   prev = t;
   const dt = Math.min(0.085, delta * 0.001);

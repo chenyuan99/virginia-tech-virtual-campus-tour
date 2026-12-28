@@ -51,6 +51,7 @@
 </section>
 <canvas id="precipitation" aria-hidden="true" hidden></canvas>
 <section id="hud" hidden>
+<button id="burrussCam" class="glass" data-show="webcam" aria-label="Burruss Hall live cam" aria-keyshortcuts="C" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4Z"/></svg>Live cam<kbd>C</kbd></button>
 <button class="glass" id="progress" data-show="map"><svg><use href="#fold"/></svg><span><b id="where">The Drillfield</b><span id="found">0 / 12 landmarks</span></span></button>
 <button id="guide" class="glass" data-show="map"><span id="needle">▲</span><span id="destination"></span></button>
 <button id="roomBadge" data-show="together" aria-label="Manage walk" class="glass" hidden><svg><use href="#people"/></svg><span id="roomCount"></span></button>
@@ -95,7 +96,17 @@
 <button id="zoomMap">Zoom in</button>
 </div>
 <div id="places"></div></div>
-<div id="actions"><button id="track">Guide me</button><button id="visit">Go nearby</button></div>
+<div id="actions"><button id="track">Guide me</button><button id="mapCam" data-show="webcam" hidden>Live cam</button><button id="visit">Go nearby</button></div>
+</article>
+<article id="webcam" hidden>
+<h2>Burruss Hall</h2>
+<p>Live webcam · Virginia Tech, Blacksburg</p>
+<div id="camPlayer"></div>
+<div id="camLinks">
+  <a href="https://www.weremember.vt.edu/burruss_webcam.html" target="_blank" rel="noopener">Virginia Tech webcam ↗</a>
+  <a href="https://www.youtube.com/watch?v=0nHBtKyTYSc" target="_blank" rel="noopener">Watch on YouTube ↗</a>
+</div>
+<button id="camReturn">Back to walk</button>
 </article>
 <article id="together" hidden>
 <h2>Walk Together</h2>
@@ -136,6 +147,7 @@
 <article id="controls" hidden>
 <h2>Controls</h2>
 <p>Roam campus at your own pace. Get close to a landmark to mark it on your map.</p>
+<p>Face Burruss Hall from the Drillfield and tap Live cam or press C to see the real building. You can also select Burruss Hall on the map and choose Live cam.</p>
 <dl><dt>Walk</dt><dd>W A S D or arrow keys</dd><dt>Look around</dt><dd>Drag or use Q and E</dd><dt>Run</dt><dd>Hold Shift</dd><dt>Campus map</dt><dd>M</dd><dt>Time &amp; seasons</dt><dd>T or tap the clock</dd><dt>Frame rate</dt><dd>F</dd><dt>Pause</dt><dd>Esc or P</dd></dl>
 <p>The clock follows real time in Blacksburg, Virginia. Choose Hold time, drag the slider or pick a preset to preview the light. Select Back to live to return to campus time. The weather menu lets you preview conditions<span id="weatherSource"> or follow the latest Virginia Tech Airport report</span>.</p>
 <p>Snow builds up on lawns, trees and rooftops. Warm weather and rain melt it. Select Snow for an accelerated preview, then Clear or Rain to watch the thaw. <span id="weatherReset">Live restores the saved campus conditions.</span></p>

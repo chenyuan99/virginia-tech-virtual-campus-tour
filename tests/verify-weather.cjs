@@ -93,14 +93,20 @@ test("offline weather previews reset to the default sky without live controls", 
     beginPath() {},
     moveTo() {},
     lineTo() {},
-    arc() {},
-    fill() {
+    createRadialGradient() {
+      return { addColorStop() {} };
+    },
+    fillRect() {},
+    drawImage(tile, x, y, width, height) {
+      assert.ok(Number.isFinite(x + y) && width > 0 && height > 0);
+      sizes.add(Math.round(height));
       flakes++;
     },
     stroke() {
       strokes++;
     },
   };
+  const sizes = new Set();
   const getElementById = (id) =>
     (nodes[id] ??= {
       getContext() {
@@ -115,7 +121,7 @@ test("offline weather previews reset to the default sky without live controls", 
     {
       innerWidth: 1200,
       innerHeight: 800,
-      document: { getElementById, addEventListener() {} },
+      document: { getElementById, createElement: () => ({ getContext: () => ctx }), addEventListener() {} },
       window: { files: {}, addEventListener() {} },
       setInterval() {},
     },
@@ -132,10 +138,13 @@ test("offline weather previews reset to the default sky without live controls", 
   nodes.conditions.value = "Snow";
   nodes.conditions.onchange();
   weather.draw(200, 0, true);
-  assert.ok(flakes > 0);
+  assert.ok(flakes > 900 && flakes <= 1800);
+  assert.ok(sizes.size > 4);
   const still = flakes;
   weather.draw(400, 0, true);
   assert.equal(flakes, still);
+  weather.draw(600, 1.4, false, .22);
+  assert.equal(flakes, 2 * still);
   nodes.conditions.value = "";
   nodes.conditions.onchange();
   assert.ok(nodes.precipitation.hidden);

@@ -44,7 +44,7 @@ function campusWeather(redraw) {
     Clear: { clouds: 0 },
     Overcast: { clouds: 1 },
     Rain: { rain: true, clouds: 1, wind: 9, direction: 245, mist: 0.2 },
-    Snow: { snow: true, clouds: 1, wind: 4, direction: 50, mist: 0.34 },
+    Snow: { snow: true, clouds: 1, wind: 6, direction: 50, mist: 0.44, intensity: 1 },
     Fog: { clouds: 0.9, mist: 1 },
     Thunderstorm: {
       storm: true,
@@ -166,13 +166,29 @@ function campusWeather(redraw) {
 
   // A separate transparent canvas keeps snow and rain moving without drawing
   // the entire campus on every animation frame while the walker stands still.
-  const drops = Array.from({ length: 700 }, () => ({
+  const drops = Array.from({ length: 1800 }, () => ({
     x: Math.random(),
     y: Math.random(),
     z: Math.random(),
+    size: Math.random(),
     phase: Math.random() * Math.PI * 2,
   }));
-  function draw(t, yaw, reduced) {
+  // Bake a soft edge once. Most flakes are distant specks, with occasional
+  // out-of-focus aggregates crossing the foreground.
+  function sprite(core) {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 32;
+    const paint = tile.getContext("2d");
+    const gradient = paint.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gradient.addColorStop(0, "white");
+    gradient.addColorStop(core, "rgba(249,253,255,.92)");
+    gradient.addColorStop(1, "rgba(229,242,255,0)");
+    paint.fillStyle = gradient;
+    paint.fillRect(0, 0, 32, 32);
+    return tile;
+  }
+  let sharp, soft, lastYaw, lastPitch;
+  function draw(t, yaw, reduced, pitch = 0) {
     if (canvas.hidden) return;
     const w = Math.min(innerWidth, 1440),
       h = Math.round((w * innerHeight) / innerWidth);
@@ -183,37 +199,49 @@ function campusWeather(redraw) {
     }
     if (lastFrame && (reduced || t - lastFrame < 32)) return;
     const dt = lastFrame ? Math.min(0.08, (t - lastFrame) / 1000) : 0;
+    const pan = dt ? Math.sin(yaw - lastYaw) * w * .64 : 0;
+    const tilt = dt ? (pitch - lastPitch) * h * .82 : 0;
+    lastYaw = yaw;
+    lastPitch = pitch;
     lastFrame = t;
     ctx.clearRect(0, 0, w, h);
     const { wind = 0, direction = 0, snow, rain, intensity = 0.65 } = current;
     // The campus mesh is rotated 42 degrees clockwise from geographic north.
     const crosswind =
       -Math.sin(((direction + 42) * Math.PI) / 180 - yaw) * Math.min(25, wind);
-    const count = Math.min(
-      drops.length,
-      Math.max(90, (w * h) / 1800) * (intensity + 0.2),
-    );
-    ctx.fillStyle = "#fffaff";
+    if (snow && !sharp) {
+      sharp = sprite(.51);
+      soft = sprite(.09);
+    }
+    const count = snow
+      ? Math.min(drops.length, Math.max(240, (w * h) / 820) * (intensity + .08))
+      : Math.min(700, Math.max(90, (w * h) / 1800) * (intensity + .2));
+    const gust = 1 + .24 * Math.sin(t / 1860) + .13 * Math.sin(t / 611);
     ctx.strokeStyle = "#dbedff";
     ctx.lineCap = "round";
     for (let i = 0; i < count; i++) {
-      const d = drops[i],
-        close = 0.28 + d.z * 0.72;
+      const d = drops[i];
       const flake = snow && (!rain || i % 2 === 0);
-      const speed = (flake ? 95 : 850) * close;
-      const drift =
-        close *
-        (crosswind * 11 + (flake ? 36 * Math.sin(d.phase + t / 800) : 0));
-      d.x = (d.x + (drift * dt) / w + 1) % 1;
-      d.y = (d.y + (speed * dt) / h) % 1;
+      const close = flake ? .16 + .84 * d.z ** 3 : .28 + .72 * d.z;
+      const wave = d.phase + t * (.00085 + d.size * .0011);
+      const speed = flake ? (119 + 71 * d.size + 13 * Math.cos(wave)) * close : 850 * close;
+      const drift = flake
+        ? (crosswind * 12 * gust + 47 * Math.sin(wave)) * close
+        : crosswind * 11 * close;
+      d.x += (drift * dt - (flake ? pan : 0)) / w;
+      d.y += (speed * dt + (flake ? tilt : 0)) / h;
+      d.x -= Math.floor(d.x);
+      d.y -= Math.floor(d.y);
       const x = d.x * w,
         y = d.y * h;
-      ctx.globalAlpha = (flake ? 0.83 : 0.46) * close;
-      ctx.beginPath();
       if (flake) {
-        ctx.arc(x, y, 2.75 * close, 0, Math.PI * 2);
-        ctx.fill();
+        const diameter = 1.2 + close * (3.1 + 7 * d.size * intensity);
+        const width = diameter * (.81 + .15 * Math.sin(wave));
+        ctx.globalAlpha = (.23 + .55 * d.z) * (diameter > 7 ? .76 : 1);
+        ctx.drawImage(diameter > 7 ? soft : sharp, x - width / 2, y - diameter / 2, width, diameter);
       } else {
+        ctx.globalAlpha = .46 * close;
+        ctx.beginPath();
         ctx.lineWidth = 0.4 + close;
         ctx.moveTo(x, y);
         ctx.lineTo(x + drift * 0.022, y + speed * 0.022);
