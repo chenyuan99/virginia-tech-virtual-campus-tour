@@ -52,7 +52,7 @@ html = html.replace(
     + (d / "world.js").read_text()
     + "</script>",
 )
-for script in ("seasons.js", "progress.js", "snow.js", "weather.js", "motion.js", "walkers.js", "together.js"):
+for script in ("seasons.js", "progress.js", "snow.js", "weather.js", "motion.js", "walkers.js", "together.js", "minimap.js"):
     html = html.replace(
         f'<script src="{script}"></script>',
         "<script>" + (d / script).read_text() + "</script>",

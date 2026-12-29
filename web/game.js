@@ -45,14 +45,16 @@ let view = home(),
   scale = 1;
 const progress = walkProgress(places);
 const saved = progress.load();
+const resumeLabel = "Resume walking";
 if (saved) {
   view = { ...saved.view, z: 2.04 };
   target = saved.target;
-  $("start").lastElementChild.textContent = "Continue walk";
+  $("start").lastElementChild.textContent = resumeLabel;
 }
 const visited = saved?.visited ?? new Set(),
   keys = new Set(),
   cl = (n, l, h) => Math.max(l, Math.min(h, n));
+const seasonIcons = { Spring: "#blossom", Summer: "#sun", Autumn: "#maple", Winter: "#snow" };
 let season;
 const weather = campusWeather((preview) => {
   refreshSeason();
@@ -70,8 +72,12 @@ function refreshSeason() {
   const mode = $("seasonMode").value;
   const next = Seasons.at(Date.now(), mode, weather.snow.ground > 0.45);
   if (!season || next.key !== season.key) dirty = true;
+  if (season?.name !== next.name) {
+    document.body.dataset.season = next.name;
+    for (const icon of $("school").querySelectorAll("use"))
+      icon.setAttribute("href", seasonIcons[next.name]);
+  }
   season = next;
-  document.body.dataset.season = season.name;
   $("seasonName").textContent = season.name + (mode ? " preview" : "");
 }
 $("seasonMode").onchange = () => {
@@ -279,9 +285,14 @@ panel.onclose = () => {
   prev = 0;
   dirty = true;
 };
+const atlas = { left: -990, top: 231, size: 1350 };
+const drawMinimap = campusMinimap(
+  $("minimap").querySelector("canvas"), $("paper").querySelector("img"), atlas,
+  () => { dirty = true; },
+);
 function position(el, x, y) {
-  el.style.left = (990 + x) / 13.5 + "%";
-  el.style.top = (231 - y) / 13.5 + "%";
+  el.style.left = (100 * (x - atlas.left)) / atlas.size + "%";
+  el.style.top = (100 * (atlas.top - y)) / atlas.size + "%";
 }
 // Offset crowded overview pins only. Zoom, guidance and discovery always use
 // the actual entrance coordinates.
@@ -312,8 +323,8 @@ $("zoomMap").onclick = () => {
 };
 function updateMap() {
   const [, x, y] = places[current];
-  const left = cl((990 + x) / 13.5, 25, 75),
-    top = cl((231 - y) / 13.5, 25, 75);
+  const left = cl((100 * (x - atlas.left)) / atlas.size, 25, 75),
+    top = cl((100 * (atlas.top - y)) / atlas.size, 25, 75);
   $("paper").style.transform = zoomed
     ? "translate(" + (50 - 2 * left) + "%," + (50 - 2 * top) + "%) scale(2)"
     : "";
@@ -473,7 +484,7 @@ $("exit").onclick = () => {
   panel.close();
   clearInput();
   $("toast").textContent = "";
-  $("start").lastElementChild.textContent = "Continue walk";
+  $("start").lastElementChild.textContent = resumeLabel;
   $("clock").hidden = true;
   $("welcome").hidden = false;
   document.body.classList.add("home");
@@ -498,7 +509,6 @@ async function start(override = null) {
     $("start").lastElementChild.textContent = "Retry loading";
     return;
   }
-  $("start").lastElementChild.textContent = "Start walking";
   $("welcome").hidden = true;
   document.body.classList.remove("home");
   $("hud").hidden = $("pauseButton").hidden = false;
@@ -757,12 +767,18 @@ function paintScene() {
       ") saturate(" +
       (1 - light.overcast * 0.35) +
       ")";
-  world.draw(view, light, together.guests());
+  const guests = together.guests();
+  world.draw(view, light, guests);
+  drawMinimap(view, places, visited, target, guests);
   Sky.draw(view, light, canvas.width, canvas.height);
 }
 function frame(t) {
   requestAnimationFrame(frame);
-  if (!playing || panel.open || document.hidden) return;
+  if (panel.open || document.hidden) return;
+  if (!playing) {
+    if (season.name === "Winter") weather.drawWelcomeSnow(t, softMotion);
+    return;
+  }
   syncClock();
   weather.draw(t, view.yaw, softMotion, view.pitch);
   const delta = prev ? t - prev : 16;
