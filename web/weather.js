@@ -33,8 +33,8 @@ function campusWeather(redraw) {
     pack = next;
     return changed;
   }
-  const canvas = el("precipitation");
-  const ctx = canvas.getContext("2d");
+  const precipitation = el("precipitation");
+  const welcomeSnow = el("welcomeSnow");
   const clock = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     hour: "numeric",
@@ -56,6 +56,7 @@ function campusWeather(redraw) {
       intensity: 1,
     },
   };
+  const titleSnow = { ...previews.Snow, wind: 3, intensity: 0.8 };
   const fallback = { clouds: 0.35 };
   let report = null,
     current = fallback,
@@ -96,7 +97,7 @@ function campusWeather(redraw) {
       observation.textContent = pending ? "Virginia Tech Airport" : "Using the default sky";
     }
     updateSnow();
-    canvas.hidden = !(active && (current.rain || current.snow));
+    precipitation.hidden = !(active && (current.rain || current.snow));
     lastFrame = 0;
     redraw(preview);
   }
@@ -188,7 +189,7 @@ function campusWeather(redraw) {
     return tile;
   }
   let sharp, soft, lastYaw, lastPitch;
-  function draw(t, yaw, reduced, pitch = 0) {
+  function drawParticles(canvas, conditions, t, yaw, reduced, pitch = 0) {
     if (canvas.hidden) return;
     const w = Math.min(innerWidth, 1440),
       h = Math.round((w * innerHeight) / innerWidth);
@@ -204,8 +205,9 @@ function campusWeather(redraw) {
     lastYaw = yaw;
     lastPitch = pitch;
     lastFrame = t;
+    const ctx = canvas.getContext("2d");
     ctx.clearRect(0, 0, w, h);
-    const { wind = 0, direction = 0, snow, rain, intensity = 0.65 } = current;
+    const { wind = 0, direction = 0, snow, rain, intensity = 0.65 } = conditions;
     // The campus mesh is rotated 42 degrees clockwise from geographic north.
     const crosswind =
       -Math.sin(((direction + 42) * Math.PI) / 180 - yaw) * Math.min(25, wind);
@@ -253,7 +255,12 @@ function campusWeather(redraw) {
   return {
     enable,
     icon,
-    draw,
+    draw(t, yaw, reduced, pitch) {
+      drawParticles(precipitation, current, t, yaw, reduced, pitch);
+    },
+    drawWelcomeSnow(t, reduced) {
+      drawParticles(welcomeSnow, titleSnow, t, 0, reduced);
+    },
     get snow() {
       return pack;
     },

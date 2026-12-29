@@ -11,6 +11,8 @@
 <body class="home">
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></symbol>
+<symbol id="blossom" viewBox="0 0 24 24"><path fill="#ffd2e1" stroke="#ad4868" stroke-width="1" d="M8 8C6-1 18-1 16 8C24 4 26 15 18 15C24 22 13 26 12 18C11 26 0 22 6 15C-2 15 0 4 8 8Z"/><circle cx="12" cy="12" r="3" fill="#ffb431" stroke="none"/></symbol>
+<symbol id="maple" viewBox="0 0 50 52"><image href="leaf.svg" width="50" height="52"/></symbol>
 <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.35 9.35 0 1 0 11 11Z"/></symbol>
 <symbol id="dusk" viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 5v2m-8 1 2 2m14-2-2 2"/></symbol>
 <symbol id="cloud" viewBox="0 0 24 24"><path d="M6 19a5 5 0 0 1-.7-10A7 7 0 0 1 19 10a4.5 4.5 0 0 1-1 9Z"/></symbol>
@@ -36,9 +38,10 @@
 <canvas id="scene" aria-label="Walkable 3D model of Virginia Tech's campus"></canvas>
 <section id="welcome">
 <div id="picture"></div>
+<canvas id="welcomeSnow" aria-hidden="true"></canvas>
 <div id="shade"></div>
 <div id="leaves" aria-hidden="true"></div>
-<header><div id="school"><img src="leaf.svg" alt="">Virginia Tech<img src="leaf.svg" alt=""></div>
+<header><div id="school"><svg aria-hidden="true"><use/></svg>Virginia Tech<svg aria-hidden="true"><use/></svg></div>
 <h1>Virtual Campus Tour</h1></header>
 <div id="launch">
 <div class="startChoices">

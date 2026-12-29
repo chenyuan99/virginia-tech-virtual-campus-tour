@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+import bmesh
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shapes import *
@@ -149,7 +150,7 @@ if "--render-cover" in sys.argv:
     bpy.ops.render.render(write_still=True)
 
 if "--render-seasons" in sys.argv:
-    # Re-render the same opening camera. Only change the planting materials.
+    # The saved campus stays untouched. Use the same camera for each season.
     sc.render.image_settings.file_format = "WEBP"
     sc.render.image_settings.quality = 87
     sc.render.resolution_percentage = 80
@@ -191,22 +192,14 @@ if "--render-seasons" in sys.argv:
             ],
             ["377333", "86b64d"],
         ),
-        ("winter", None, ["927d61", "d7ca9c"]),
+        ("winter", None, ["a9c1df", "ffffff"]),
     ]:
         fallen.hide_render = season != "spring"
         for m in bpy.data.materials:
-            if m.name.startswith("Autumn • "):
+            if palette and m.name.startswith("Autumn • "):
                 nodes = m.node_tree.nodes
-                if not palette:
-                    m.node_tree.links.new(
-                        nodes.new("ShaderNodeBsdfTransparent").outputs[0],
-                        nodes["Material Output"].inputs[0],
-                    )
-                else:
-                    color = palette[int(m.name.split()[-1].split(".")[0])]
-                    nodes["Principled BSDF"].inputs["Base Color"].default_value = rgb(
-                        color
-                    )
+                color = palette[int(m.name.split()[-1].split(".")[0])]
+                nodes["Principled BSDF"].inputs["Base Color"].default_value = rgb(color)
             if m.name.startswith(("Kentucky bluegrass", "Ground cover", "Newly cut")):
                 ramp = next(
                     n for n in m.node_tree.nodes if n.type == "VALTORGB"
@@ -214,6 +207,61 @@ if "--render-seasons" in sys.argv:
                 for stop, color in zip(ramp.elements, grass_colors):
                     stop.color = rgb(color)
         if season == "winter":
-            sc.cycles.transparent_max_bounces = 64
+            # Reassign upward-facing facets for this last render only. Leave
+            # the masonry, vertical branches and cleared paths visible.
+            snow = M[mat("Fresh snow", "f2f8ff")]
+            glow = M[mat("Winter lantern glass", "ffcf85")]
+            bs = glow.node_tree.nodes["Principled BSDF"]
+            bs.inputs["Emission Color"].default_value = rgb("ffbd65")
+            bs.inputs["Emission Strength"].default_value = 3.5
+            for obj in sc.objects:
+                if obj.type != "MESH" or obj.hide_render:
+                    continue
+                mesh = obj.data
+                # Overlapping transparent crowns can exhaust Cycles' bounce
+                # limit and leave black fragments against the winter sky.
+                leaves = {
+                    i for i, m in enumerate(mesh.materials)
+                    if m.name.startswith("Autumn • ")
+                }
+                if leaves:
+                    tree = bmesh.new()
+                    tree.from_mesh(mesh)
+                    faces = [f for f in tree.faces if f.material_index in leaves]
+                    bmesh.ops.delete(tree, geom=faces, context="FACES")
+                    tree.to_mesh(mesh)
+                    tree.free()
+                # The original warm yellow is also used on coats and flowers.
+                if obj.name in ("Lanterns", "Banners, benches and lamps"):
+                    for slot, material in enumerate(mesh.materials):
+                        if material.name.startswith("Lamplight") or (
+                            obj.name == "Banners, benches and lamps"
+                            and material.name.startswith("Porcelain")
+                        ):
+                            mesh.materials[slot] = glow
+                catch = {
+                    slot for slot, material in enumerate(mesh.materials)
+                    if material.name.startswith((
+                        "Blue slate", "Standing seam", "Limestone", "Ashlar",
+                        "Shrub ", "Evergreen", "Oak bark", "Cast iron",
+                    ))
+                }
+                if not catch:
+                    continue
+                index = len(mesh.materials)
+                mesh.materials.append(snow)
+                for poly in mesh.polygons:
+                    if poly.material_index in catch and poly.normal.z > 0.4:
+                        poly.material_index = index
+            for m in bpy.data.materials:
+                if m.name.startswith(("Pale aggregate", "Buff concrete")):
+                    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = rgb("abb2bc")
+            sun = bpy.data.lights["October afternoon"]
+            sun.color = (1, 0.95, 0.9)
+            sun.energy = 2.1
+            sun.angle = 0.3
+            sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.88
+            sc.cycles.samples = 12
+            sc.render.image_settings.quality = 92
         sc.render.filepath = os.path.abspath(season + ".webp")
         bpy.ops.render.render(write_still=True)

@@ -18,6 +18,8 @@ This is an independent, stylized model of Virginia Tech in Blacksburg, Virginia.
 
 The tour follows the calendar in Blacksburg. Spring starts March 1, summer June 1, autumn September 1 and winter December 1. Trees leaf out and shed their canopies at different times. Spring brings blossoms, the summer lawns turn deep green, and leaves turn amber and crimson in autumn. In winter the lawns go dormant, the evergreens keep their needles and bare branches cast narrower shadows.
 
+The start screen follows the same calendar with drifting petals, summer clouds, autumn leaves and a snowy winter Drillfield. The winter scene always shows snow. Once you start walking, the weather and snow cover follow campus conditions.
+
 Open the clock with **T** and use the season menu to preview any season. Choose **Live** to follow today’s date. The season, clock and weather controls are independent. The seasonal foliage is an illustration of the annual growth cycle.
 
 ### Burruss Hall webcam
@@ -36,7 +38,7 @@ The browser stores the snow depths and latest weather checkpoint in a separate l
 
 Tap the clock or press **T** to see the weather and observation time at [Virginia Tech Airport (KBCB)](https://forecast.weather.gov/data/obhistory/KBCB.html). The tour checks every five minutes. Cloud cover changes the light, low visibility softens distant scenery, and wind carries rain and snow across the view. Pick a weather preview or choose **Live** to follow the station again. The time and weather controls work independently.
 
-The tour stores discovered landmarks, your position, viewing direction and guidance target in this browser’s `localStorage`. Choose **Continue walk** after a reload. **Pause → Start over** asks before clearing progress. Time, season and weather return to live mode on each visit. Your walk stays on this device. The tour works without storage if your browser blocks it.
+The tour stores discovered landmarks, your position, viewing direction and guidance target in this browser’s `localStorage`. Choose **Resume walking** after a reload. **Pause → Start over** asks before clearing progress. Time, season and weather return to live mode on each visit. Your walk stays on this device. The tour works without storage if your browser blocks it.
 
 ## Explore
 

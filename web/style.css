@@ -79,6 +79,7 @@ svg {
 #scene,
 #welcome,
 #picture,
+#welcomeSnow,
 #shade,
 #leaves,
 #hud {
@@ -153,8 +154,38 @@ body[data-season="Winter"] #picture {
 body:is([data-season="Winter"], [data-season="Summer"]) #leaves {
   display: none;
 }
+body:not([data-season="Winter"]) #welcomeSnow {
+  display: none;
+}
 body[data-season="Winter"] #sky {
-  background: linear-gradient(#72a7ce, #e3eff6 60%, #c6b790);
+  background: linear-gradient(#82abc9, #e5eff8 42%, #fff2e1 65%);
+}
+body[data-season="Winter"] .cloud {
+  opacity: 0.38;
+  filter: blur(6px);
+}
+body[data-season="Winter"] #shade {
+  background:
+    linear-gradient(0deg, #15172dd9, #1d24465e 15%, transparent 34%),
+    radial-gradient(ellipse at center, transparent 54%, #18254e36 105%);
+}
+body[data-season="Summer"] #sky {
+  background: linear-gradient(#4fabdf, #98def5 37%, #fff5c7 67%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.home[data-season="Summer"] .cloud {
+    animation: summerBreeze 36s ease-in-out infinite alternate;
+  }
+  body.home[data-season="Summer"] .c2 {
+    animation-delay: -26s;
+  }
+}
+@keyframes summerBreeze {
+  from { translate: -12vw 0; }
+  to { translate: 12vw 0; }
+}
+body[data-season="Spring"] #sky {
+  background: linear-gradient(#86cbdf, #deedf0 37%, #ffdfd5 63%);
 }
 body[data-season="Spring"] #leaves img {
   content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 52'%3E%3Cpath fill='%23ffe3eb' d='M9 8Q33 3 39 30Q30 49 10 37Q1 25 9 8'/%3E%3C/svg%3E");
@@ -175,7 +206,8 @@ body[data-season="Spring"] #leaves img {
       rgba(38, 8, 9, 0.18) 105%
     );
 }
-#leaves {
+#leaves,
+#welcomeSnow {
   pointer-events: none;
 }
 #buildVersion {
@@ -235,12 +267,24 @@ header {
   text-transform: uppercase;
   text-shadow: 0 1px 1px #ffe8be70;
 }
-#school img {
+#school svg {
   width: 1.46em;
+  height: 1.46em;
+  filter: drop-shadow(0 1px 0 #772b20);
+}
+body[data-season="Winter"] #school svg {
+  color: #f6fbff;
+  filter: drop-shadow(0 1px 1px #22527f);
+}
+body[data-season="Summer"] #school svg {
+  fill: #ffda52;
+  color: #ffbd2c;
+}
+body[data-season="Autumn"] #school svg {
   transform: rotate(-26deg);
   filter: drop-shadow(0 2px 0 #772b20);
 }
-#school img:last-child {
+body[data-season="Autumn"] #school svg:last-child {
   transform: scaleX(-1) rotate(-26deg);
 }
 h1,

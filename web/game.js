@@ -45,14 +45,16 @@ let view = home(),
   scale = 1;
 const progress = walkProgress(places);
 const saved = progress.load();
+const resumeLabel = "Resume walking";
 if (saved) {
   view = { ...saved.view, z: 2.04 };
   target = saved.target;
-  $("start").lastElementChild.textContent = "Continue walk";
+  $("start").lastElementChild.textContent = resumeLabel;
 }
 const visited = saved?.visited ?? new Set(),
   keys = new Set(),
   cl = (n, l, h) => Math.max(l, Math.min(h, n));
+const seasonIcons = { Spring: "#blossom", Summer: "#sun", Autumn: "#maple", Winter: "#snow" };
 let season;
 const weather = campusWeather((preview) => {
   refreshSeason();
@@ -70,8 +72,12 @@ function refreshSeason() {
   const mode = $("seasonMode").value;
   const next = Seasons.at(Date.now(), mode, weather.snow.ground > 0.45);
   if (!season || next.key !== season.key) dirty = true;
+  if (season?.name !== next.name) {
+    document.body.dataset.season = next.name;
+    for (const icon of $("school").querySelectorAll("use"))
+      icon.setAttribute("href", seasonIcons[next.name]);
+  }
   season = next;
-  document.body.dataset.season = season.name;
   $("seasonName").textContent = season.name + (mode ? " preview" : "");
 }
 $("seasonMode").onchange = () => {
@@ -478,7 +484,7 @@ $("exit").onclick = () => {
   panel.close();
   clearInput();
   $("toast").textContent = "";
-  $("start").lastElementChild.textContent = "Continue walk";
+  $("start").lastElementChild.textContent = resumeLabel;
   $("clock").hidden = true;
   $("welcome").hidden = false;
   document.body.classList.add("home");
@@ -503,7 +509,6 @@ async function start(override = null) {
     $("start").lastElementChild.textContent = "Retry loading";
     return;
   }
-  $("start").lastElementChild.textContent = "Start walking";
   $("welcome").hidden = true;
   document.body.classList.remove("home");
   $("hud").hidden = $("pauseButton").hidden = false;
@@ -769,7 +774,11 @@ function paintScene() {
 }
 function frame(t) {
   requestAnimationFrame(frame);
-  if (!playing || panel.open || document.hidden) return;
+  if (panel.open || document.hidden) return;
+  if (!playing) {
+    if (season.name === "Winter") weather.drawWelcomeSnow(t, softMotion);
+    return;
+  }
   syncClock();
   weather.draw(t, view.yaw, softMotion, view.pitch);
   const delta = prev ? t - prev : 16;

@@ -44,6 +44,7 @@ async function smoke() {
   const box = label.getBoundingClientRect();
   check(Math.abs(box.left + box.right - frame.clientWidth) < 2 && frame.clientHeight - box.bottom <= 10,
     "Build label should be at the bottom center");
+  check(get("start").textContent.trim() === "Start walking", "Incorrect first visit label");
   get("start").click();
   await waitFor(() => {
     check(!get("start").textContent.includes("Retry"), "Campus failed to load");
@@ -76,12 +77,13 @@ async function smoke() {
   await waitFor(() => get("where").textContent === "Lane Stadium", "Map travel failed");
   get("pauseButton").click();
   get("exit").click();
+  check(get("start").textContent.trim() === "Resume walking", "Resume label missing on exit");
   check(!mini.offsetWidth, "Minimap remained on start screen");
   await new Promise((resolve) => {
     frame.onload = resolve;
     frame.contentWindow.location.reload();
   });
-  check(frame.contentDocument.getElementById("start").textContent.includes("Continue walk"), "Walk not saved");
+  check(frame.contentDocument.getElementById("start").textContent.trim() === "Resume walking", "Walk not saved");
 }
 
 const missing = new Set();

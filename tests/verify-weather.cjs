@@ -126,6 +126,15 @@ test("offline weather previews reset to the default sky without live controls", 
       setInterval() {},
     },
   );
+  weather.enable(false);
+  weather.drawWelcomeSnow(40, true);
+  assert.ok(flakes > 0 && nodes.precipitation.hidden && !weather.current.snow);
+  assert.equal(weather.snow.ground, 0);
+  const titleFlakes = flakes;
+  weather.drawWelcomeSnow(80, true);
+  assert.equal(flakes, titleFlakes);
+  flakes = 0;
+  sizes.clear();
   weather.enable(true);
   assert.equal(nodes.weatherName.textContent, "Partly cloudy");
   assert.equal(nodes.defaultWeather.textContent, "Default");
